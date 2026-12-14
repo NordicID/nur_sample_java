@@ -23,3 +23,12 @@
 hs_err_pid*
 *.bak
 
+# Gradle and VS Code output
+.gradle/
+build/
+bin/
+
+# Eclipse files, which the Java extension of VS Code can create too
+.project
+.classpath
+.settings/
