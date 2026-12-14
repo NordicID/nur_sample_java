@@ -11,7 +11,7 @@ import com.nordicid.samples.common.ReaderEvents;
 /**
  * Runs an inventory that also reads a part of the memory of each tag, here the type of its chip.
  *
- * <p>This is much faster than to read each tag afterwards as in ReadTag. It is slower than
+ * <p>This is much faster than to read each tag afterwards as in {@link ReadTag}. It is slower than
  * {@link SimpleInventory} though, and with many tags one inventory can miss some.
  *
  * <p>What you need: a reader and some tags near it.
