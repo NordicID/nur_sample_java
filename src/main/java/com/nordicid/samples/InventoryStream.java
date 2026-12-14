@@ -22,8 +22,8 @@ import java.util.Set;
  *
  * <p>Run it, with the reader on USB or with another one:
  * <pre>
- * ./gradlew run --console=plain -Psample=InventoryStream
- * ./gradlew run --console=plain -Psample=InventoryStream --args="tcp://192.168.1.110"
+ * ./gradlew run --console=plain -q -Psample=InventoryStream
+ * ./gradlew run --console=plain -q -Psample=InventoryStream --args="tcp://192.168.1.110"
  * </pre>
  *
  * <p>Guide: <a href="https://nordicid.github.io/nur_nurapi_java/viewer.html#streaming-and-filters">

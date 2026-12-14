@@ -12,8 +12,8 @@ import com.nordicid.samples.common.ReaderEvents;
  *
  * <p>Run it:
  * <pre>
- * ./gradlew run --console=plain -Psample=Connection
- * ./gradlew run --console=plain -Psample=Connection --args="tcp://192.168.1.110"
+ * ./gradlew run --console=plain -q -Psample=Connection
+ * ./gradlew run --console=plain -q -Psample=Connection --args="tcp://192.168.1.110"
  * </pre>
  * Without an argument it uses the reader on USB. {@link ReaderConnection} has the other ways to
  * select a reader, and the code that creates the connection.

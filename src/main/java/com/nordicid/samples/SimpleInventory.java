@@ -14,8 +14,8 @@ import com.nordicid.samples.common.ReaderEvents;
  *
  * <p>Run it, with the reader on USB or with another one:
  * <pre>
- * ./gradlew run --console=plain -Psample=SimpleInventory
- * ./gradlew run --console=plain -Psample=SimpleInventory --args="tcp://192.168.1.110"
+ * ./gradlew run --console=plain -q -Psample=SimpleInventory
+ * ./gradlew run --console=plain -q -Psample=SimpleInventory --args="tcp://192.168.1.110"
  * </pre>
  *
  * <p>Guide: <a href="https://nordicid.github.io/nur_nurapi_java/viewer.html#running-an-inventory">

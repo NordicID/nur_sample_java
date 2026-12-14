@@ -16,9 +16,9 @@ import com.nordicid.samples.common.TagSelection;
  *
  * <p>Run it, here for the only tag in range and for a tag with a given EPC:
  * <pre>
- * ./gradlew run --console=plain -Psample=ReadTag
- * ./gradlew run --console=plain -Psample=ReadTag --args="112233445566778899AABBCC"
- * ./gradlew run --console=plain -Psample=ReadTag --args="tcp://192.168.1.110 112233445566778899AABBCC"
+ * ./gradlew run --console=plain -q -Psample=ReadTag
+ * ./gradlew run --console=plain -q -Psample=ReadTag --args="112233445566778899AABBCC"
+ * ./gradlew run --console=plain -q -Psample=ReadTag --args="tcp://192.168.1.110 112233445566778899AABBCC"
  * </pre>
  *
  * <p>Guide: <a href="https://nordicid.github.io/nur_nurapi_java/viewer.html#reading-and-writing-tags">

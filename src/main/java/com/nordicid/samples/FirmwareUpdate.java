@@ -27,8 +27,8 @@ import java.util.List;
  *
  * <p>Run it with the file, here for the reader on USB and for another one:
  * <pre>
- * ./gradlew run --console=plain -Psample=FirmwareUpdate --args="MOD_NUR3_APP_v17.1-I.bin"
- * ./gradlew run --console=plain -Psample=FirmwareUpdate --args="tcp://192.168.1.110 MOD_NUR3_APP_v17.1-I.bin"
+ * ./gradlew run --console=plain -q -Psample=FirmwareUpdate --args="MOD_NUR3_APP_v17.1-I.bin"
+ * ./gradlew run --console=plain -q -Psample=FirmwareUpdate --args="tcp://192.168.1.110 MOD_NUR3_APP_v17.1-I.bin"
  * </pre>
  *
  * <p>Guide: <a href="https://nordicid.github.io/nur_nurapi_java/viewer.html#updating-firmware">

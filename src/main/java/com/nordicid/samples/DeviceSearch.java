@@ -16,7 +16,7 @@ import java.util.List;
  *
  * <p>Run it. It has no arguments:
  * <pre>
- * ./gradlew run --console=plain -Psample=DeviceSearch
+ * ./gradlew run --console=plain -q -Psample=DeviceSearch
  * </pre>
  *
  * <p>Reference: <a href="https://nordicid.github.io/nur_nurapi_java/">NurApi documentation</a>,

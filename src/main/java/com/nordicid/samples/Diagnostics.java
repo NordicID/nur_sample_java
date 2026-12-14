@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Run it, with the reader on USB or with another one:
  * <pre>
- * ./gradlew run --console=plain -Psample=Diagnostics
- * ./gradlew run --console=plain -Psample=Diagnostics --args="tcp://192.168.1.110"
+ * ./gradlew run --console=plain -q -Psample=Diagnostics
+ * ./gradlew run --console=plain -q -Psample=Diagnostics --args="tcp://192.168.1.110"
  * </pre>
  *
  * <p>Reference: <a href="https://nordicid.github.io/nur_nurapi_java/">NurApi documentation</a>,

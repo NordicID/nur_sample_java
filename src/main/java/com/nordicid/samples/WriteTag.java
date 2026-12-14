@@ -19,9 +19,9 @@ import java.util.Arrays;
  *
  * <p>Run it without a change, for a tag with a given EPC, and with a new EPC for that tag:
  * <pre>
- * ./gradlew run --console=plain -Psample=WriteTag
- * ./gradlew run --console=plain -Psample=WriteTag --args="112233445566778899AABBCC"
- * ./gradlew run --console=plain -Psample=WriteTag --args="112233445566778899AABBCC 112233445566778899AABBDD"
+ * ./gradlew run --console=plain -q -Psample=WriteTag
+ * ./gradlew run --console=plain -q -Psample=WriteTag --args="112233445566778899AABBCC"
+ * ./gradlew run --console=plain -q -Psample=WriteTag --args="112233445566778899AABBCC 112233445566778899AABBDD"
  * </pre>
  * For a reader that is not on USB, add it as an argument, such as {@code tcp://192.168.1.110}.
  *

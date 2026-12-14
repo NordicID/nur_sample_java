@@ -19,8 +19,8 @@ import java.util.List;
  *
  * <p>Run it with the start of the EPC, here for the reader on USB and for another one:
  * <pre>
- * ./gradlew run --console=plain -Psample=InventorySelect --args="E280"
- * ./gradlew run --console=plain -Psample=InventorySelect --args="tcp://192.168.1.110 E280"
+ * ./gradlew run --console=plain -q -Psample=InventorySelect --args="E280"
+ * ./gradlew run --console=plain -q -Psample=InventorySelect --args="tcp://192.168.1.110 E280"
  * </pre>
  *
  * <p>Guide: <a href="https://nordicid.github.io/nur_nurapi_java/viewer.html#filters">Filters</a>
