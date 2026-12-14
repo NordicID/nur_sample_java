@@ -30,6 +30,11 @@ application {
     applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
+// The samples run from here. A package would not know which sample to start.
+['startScripts', 'distZip', 'distTar', 'installDist'].each { name ->
+    tasks.named(name) { enabled = false }
+}
+
 tasks.named('run') {
     standardInput = System.in // some samples read the keyboard
     doFirst {

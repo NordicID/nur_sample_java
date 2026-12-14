@@ -12,8 +12,8 @@ import com.nordicid.samples.common.ReaderEvents;
  *
  * <p>Run it:
  * <pre>
- * gradlew run --console=plain -Psample=Connection
- * gradlew run --console=plain -Psample=Connection --args="tcp://192.168.1.110"
+ * ./gradlew run --console=plain -Psample=Connection
+ * ./gradlew run --console=plain -Psample=Connection --args="tcp://192.168.1.110"
  * </pre>
  * Without an argument it uses the reader on USB. {@link ReaderConnection} has the other ways to
  * select a reader, and the code that creates the connection.
@@ -31,7 +31,7 @@ public class Connection {
 
             @Override
             public void disconnectedEvent() {
-                System.out.println("Disconnected");
+                System.out.println("Disconnected, waiting for the reader");
             }
         });
         if (api == null) {
@@ -60,17 +60,21 @@ public class Connection {
     private static void keepConnected(NurApi api) throws Exception {
         while (System.in.available() == 0) {
             try {
-                if (!api.isConnected()) {
-                    api.disconnect(); // ends the threads of the lost connection, needed before connect()
-                    api.connect();
-                }
                 // isConnected() does not notice a network that has stopped working. Only a command does.
                 api.ping();
             } catch (Exception e) {
-                System.out.println("No connection, trying again: " + e); // a timeout has no message
-                api.disconnect(); // so that the next round connects again, also after a failed ping
+                reconnect(api);
             }
             Thread.sleep(1000);
+        }
+    }
+
+    private static void reconnect(NurApi api) {
+        try {
+            api.disconnect(); // ends the threads of the lost connection, or connect() fails
+            api.connect();
+        } catch (Exception e) {
+            // The reader is not back yet. The next ping fails too, and then this is tried again.
         }
     }
 }

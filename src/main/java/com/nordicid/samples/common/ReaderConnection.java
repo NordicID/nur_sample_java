@@ -18,29 +18,46 @@ import java.util.Map;
  * <ul>
  * <li>{@code tcp://192.168.1.110} or {@code tcp://192.168.1.110:4333}: a network reader
  * <li>{@code COM7}: a USB or serial port on Windows
- * <li>{@code /dev/ttyACM0}: a USB or serial port on Linux and macOS
+ * <li>{@code /dev/ttyACM0}: a USB or serial port on Linux. On macOS the name starts with {@code /dev/cu.}
  * </ul>
  *
  * <p>An application that knows its reader needs only a few lines of this, see {@link #open}.
  */
 public final class ReaderConnection {
     private static final int DEFAULT_TCP_PORT = 4333;
-
-    /** Serial ports need the speed that is set in the module. For a reader on USB it does not matter. */
-    private static final int BAUDRATE = 115200;
+    private static final String READER_HELP =
+            "Give the reader as an argument, such as COM7, /dev/ttyACM0 or tcp://192.168.1.110";
 
     private ReaderConnection() {
+    }
+
+    /** Connects to the reader, for samples that have no other arguments. */
+    public static NurApi open(String[] args, NurApiListener listener) {
+        return open(args, listener, 0);
     }
 
     /**
      * Connects to the reader.
      *
-     * @param args     the command line of the sample
-     * @param listener gets the events of the reader, also those that come while connecting
+     * @param args         the command line of the sample
+     * @param listener     gets the events of the reader, also those that come while connecting
+     * @param ownArguments how many arguments the sample can have besides the reader
      * @return the connected reader, or null if connecting failed. The reason is then already printed.
      *         Call {@link NurApi#dispose()} when you are done with it.
      */
-    public static NurApi open(String[] args, NurApiListener listener) {
+    public static NurApi open(String[] args, NurApiListener listener, int ownArguments) {
+        // Do not ignore an argument. With a mistyped address, the sample would use the reader on USB instead.
+        List<String> others = withoutReader(args);
+        if (others.size() > ownArguments) {
+            System.out.println("Unknown argument: " + others.get(ownArguments));
+            System.out.println(READER_HELP);
+            return null;
+        }
+        if (args.length - others.size() > 1) {
+            System.out.println("Give only one reader.");
+            return null;
+        }
+
         String reader = findReaderArgument(args);
         if (reader == null) {
             reader = findUsbReader();
@@ -61,11 +78,13 @@ public final class ReaderConnection {
         NurApi api = new NurApi(transport);
         api.setListener(listener); // before connect(), or the first events are lost
         try {
+            // api.connect() would do this too, but it does not tell why the transport failed.
+            transport.connect();
             api.connect();
             return api;
         } catch (Exception e) {
             api.dispose(); // ends the threads of NurApi, which would keep the program running
-            System.out.println(explainFailure(e, reader));
+            System.out.println(explainFailure(e));
             return null;
         }
     }
@@ -101,7 +120,8 @@ public final class ReaderConnection {
 
     private static NurApiTransport createTransport(String reader) {
         if (!isTcp(reader)) {
-            return new NurApiSerialTransport(reader, BAUDRATE);
+            // A serial port needs the speed that is set in the module. On USB it does not matter.
+            return new NurApiSerialTransport(reader, NurApi.DEFAULT_BAUDRATE);
         }
         URI address = URI.create(reader);
         if (address.getHost() == null) {
@@ -119,7 +139,9 @@ public final class ReaderConnection {
         Map<String, String> ports = NurApiSerialTransport.enumeratePortsFriendly();
         List<String> readers = new ArrayList<>();
         for (Map.Entry<String, String> port : ports.entrySet()) {
-            if (port.getValue().contains("NUR")) {
+            // macOS lists each port twice, as cu and tty. Only cu opens without waiting for a carrier signal.
+            boolean duplicate = port.getKey().startsWith("/dev/tty.");
+            if (!duplicate && port.getValue().contains("NUR")) {
                 readers.add(port.getKey());
             }
         }
@@ -128,7 +150,7 @@ public final class ReaderConnection {
         }
 
         System.out.println(readers.isEmpty() ? "No reader found on USB." : "There are several readers on USB.");
-        System.out.println("Give the reader as an argument, such as COM7, /dev/ttyACM0 or tcp://192.168.1.110");
+        System.out.println(READER_HELP);
         System.out.println(ports.isEmpty() ? "This computer has no serial ports." : "Serial ports of this computer:");
         for (Map.Entry<String, String> port : ports.entrySet()) {
             System.out.println("  " + port.getKey() + "  " + port.getValue());
@@ -136,20 +158,12 @@ public final class ReaderConnection {
         return null;
     }
 
-    /** NurApi tells the step that failed only in the text of the exception. */
-    private static String explainFailure(Exception e, String reader) {
+    /** The transport says what is wrong. NurApi gives only the step that failed, in the text of the exception. */
+    private static String explainFailure(Exception e) {
         String message = String.valueOf(e.getMessage());
-        if (message.contains("connFailedAt 1")) {
-            String reason = "The connection cannot be opened. Check that the address or port is right, that the reader"
-                    + " is on, and that no other program uses it.";
-            if (reader.startsWith("/dev/")) {
-                reason += "\nOn Linux, your user also needs access to the port, usually with the group dialout.";
-            }
-            return reason;
-        }
         if (message.contains("connFailedAt 3")) {
             return "The connection is open, but no reader answers. Check that the address or port is the one of the"
-                    + " reader. On a serial port, the speed of the module must be " + BAUDRATE + ".";
+                    + " reader. On a serial port, the speed of the module must be " + NurApi.DEFAULT_BAUDRATE + ".";
         }
         if (message.contains("connFailedAt 0")) {
             return "The reader answers, but reading its settings failed. Try again.";
