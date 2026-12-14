@@ -1,8 +1,6 @@
 package com.nordicid.samples;
 
 import com.nordicid.nurapi.NurApi;
-import com.nordicid.nurapi.NurApiErrors;
-import com.nordicid.nurapi.NurApiException;
 import com.nordicid.nurapi.NurBinFileType;
 import com.nordicid.nurapi.NurEventProgrammingProgress;
 import com.nordicid.nurapi.NurRespVersions;
@@ -21,7 +19,8 @@ import java.util.List;
  * interrupted, the reader cannot read tags, but it can still be connected. Run the sample again to repair it.
  *
  * <p>The sample checks that the file is for the reader, and asks before it changes anything. It also accepts
- * an older version than the installed one.
+ * an older version than the installed one. <b>It cannot notice a damaged file</b>, such as an incomplete
+ * download, so compare the size that it shows with the published file.
  *
  * <p>What you need: a reader, and an application firmware file (.bin) for its NUR module. Nordic ID publishes
  * them at <a href="https://github.com/NordicID/nur_firmware">github.com/NordicID/nur_firmware</a>.
@@ -73,8 +72,11 @@ public class FirmwareUpdate {
         NurBinFileType firmware;
         try {
             firmware = api.checkNurFwBinaryFile(file, module);
-        } catch (NurApiException e) {
-            System.out.println("This file is not firmware for the module " + module + " of this reader.");
+        } catch (Exception e) {
+            // This check does not use the reader, so the reason is always the file. A damaged one can cause other
+            // exceptions than NurApiException.
+            System.out.println("This file is not firmware for the module " + module + " of this reader,"
+                    + " or it is damaged.");
             return false;
         }
         // The other type is the bootloader. It is seldom updated, and a failure there cannot be repaired this way.
@@ -91,7 +93,7 @@ public class FirmwareUpdate {
         System.out.println("Module:    " + module);
         System.out.println("Installed: "
                 + (versions.isApplicationMode ? versions.primaryVersion : versions.secondaryVersion + ", incomplete?"));
-        System.out.println("File:      " + firmware.getVersion());
+        System.out.println("File:      " + firmware.getVersion() + ", " + new File(file).length() + " bytes");
         return true;
     }
 
@@ -117,11 +119,14 @@ public class FirmwareUpdate {
             System.out.println("Ready. The reader has the version " + api.getVersions().primaryVersion);
         } catch (Exception e) {
             System.out.println("The update failed: " + e);
-            System.out.println("If the reader does not work now, run this sample again with the same file.");
+            System.out.println("The reader may be in its bootloader now, where it cannot read tags."
+                    + " Run this sample again to repair it.");
+            System.out.println("If the reader is not found, switch its power off and on, and check if its port has a"
+                    + " new name. If the update fails again, download the file again.");
         }
     }
 
-    /** Restarts the module in the other mode if needed, and connects again. */
+    /** Restarts the module in the given mode if needed, and connects again. */
     private static void switchMode(NurApi api, String mode) throws Exception {
         long end = System.currentTimeMillis() + RESTART_TIMEOUT_S * 1000;
         while (true) {
@@ -144,7 +149,9 @@ public class FirmwareUpdate {
                 cause = e; // usually the reader is not back yet, so try again
             }
             if (System.currentTimeMillis() > end) {
-                throw new Exception("The reader did not restart in " + RESTART_TIMEOUT_S + " seconds", cause);
+                throw new Exception("The reader did not start its "
+                        + (mode.equals(BOOTLOADER) ? "bootloader" : "application") + " in time"
+                        + (cause == null ? "" : ": " + cause.getMessage()), cause);
             }
             Thread.sleep(1000);
         }
@@ -156,10 +163,9 @@ public class FirmwareUpdate {
         @Override
         public void programmingProgressEvent(NurEventProgrammingProgress event) {
             if (event.error != 0) {
-                System.out.println("Programming failed: " + NurApiErrors.getErrorMessage(event.error));
-                return;
+                return; // programApplicationFile() throws an exception with the same error
             }
-            // There is an event for every page, which is too many to show.
+            // There can be an event for every page, which is too many to show.
             int percent = (event.currentPage + 1) * 100 / event.totalPages / 10 * 10;
             if (percent != shownPercent) {
                 shownPercent = percent;
