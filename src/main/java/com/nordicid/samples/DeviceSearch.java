@@ -1,0 +1,53 @@
+package com.nordicid.samples;
+
+import com.nordicid.nurapi.NurApi;
+import com.nordicid.nurapi.NurEthConfig;
+
+import java.util.List;
+
+/**
+ * Finds the readers in the local network and shows their addresses.
+ *
+ * <p>This does not find readers on USB. The other samples do that when they get no address.
+ *
+ * <p>What you need: a network reader in the same network as this computer. A search does not go through
+ * routers, and a firewall on this computer can block the answers.
+ *
+ * <p>Run it. It has no arguments:
+ * <pre>
+ * ./gradlew run --console=plain -Psample=DeviceSearch
+ * </pre>
+ *
+ * <p>Reference: <a href="https://nordicid.github.io/nur_nurapi_java/">NurApi documentation</a>,
+ * {@link NurApi#queryEthDevices()}
+ */
+public class DeviceSearch {
+    public static void main(String[] args) {
+        // The search does not use a reader, so NurApi needs no transport and no connection here.
+        NurApi api = new NurApi();
+        try {
+            System.out.println("Searching for readers. This takes some seconds.");
+            List<NurEthConfig> readers = api.queryEthDevices();
+            System.out.println("Readers found: " + readers.size());
+            for (NurEthConfig reader : readers) {
+                showReader(reader);
+            }
+        } catch (Exception e) {
+            System.out.println("Search failed: " + e);
+        } finally {
+            api.dispose(); // NurApi has threads even without a connection
+        }
+    }
+
+    private static void showReader(NurEthConfig reader) {
+        System.out.println(reader.title);
+        if (reader.hostMode == NurEthConfig.HOST_MODE_CLIENT) {
+            // The reader opens the connection itself, to a server that is set in the reader.
+            System.out.println("  Address " + reader.ip + ", in client mode. It connects to " + reader.hostip + ":"
+                    + reader.hostPort + ", and the samples cannot connect to it.");
+        } else {
+            // In this form the address works as the argument of the other samples.
+            System.out.println("  tcp://" + reader.ip + ":" + reader.serverPort);
+        }
+    }
+}
