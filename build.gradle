@@ -3,8 +3,14 @@ plugins {
 }
 
 repositories {
+    // Only this repository has the Nordic ID libraries, so do not look for them in Maven Central.
+    exclusiveContent {
+        forRepository {
+            maven { url = uri('https://raw.githubusercontent.com/NordicID/nur_sdk/master/java/maven') }
+        }
+        filter { includeGroup 'com.nordicid' }
+    }
     mavenCentral() // the serial transport needs jSerialComm
-    maven { url = uri('https://raw.githubusercontent.com/NordicID/nur_sdk/master/java/maven') }
 }
 
 dependencies {
