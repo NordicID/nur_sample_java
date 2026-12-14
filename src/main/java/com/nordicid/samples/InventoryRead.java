@@ -40,8 +40,9 @@ public class InventoryRead {
                 api.setIRConfig(NurApi.IRTYPE_EPCDATA, NurApi.BANK_TID, 0, 2);
                 showTags(api);
             } finally {
-                // The setting stays on in the reader and would slow down all later inventories. If it was off,
-                // this only turns it off: the reader keeps the new address and length, but does not use them.
+                // The setting stays on until the reader restarts, and would slow down all later inventories. If it
+                // was off, this only turns it off: the reader keeps the new address and length, but does not use
+                // them.
                 api.setIRConfig(original);
             }
         } catch (Exception e) {
