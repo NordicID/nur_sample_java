@@ -10,6 +10,8 @@ import com.nordicid.samples.common.ReaderEvents;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.Set;
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.TreeSet;
 
 /**
@@ -33,6 +35,8 @@ import java.util.TreeSet;
  * {@link NurApi#setGPIOConfigure(NurGPIOConfig[])} and {@link NurApi#setGPIOStatus(int, boolean)}
  */
 public class Gpio {
+    private static final int PING_INTERVAL_MS = 10000;
+
     private final NurApi api;
 
     private Gpio(NurApi api) {
@@ -47,6 +51,12 @@ public class Gpio {
                 boolean pin = !event.sensor && event.source < NurApi.MAX_GPIO;
                 System.out.println((pin ? pinName(event.source) : "Another source") + " changed to "
                         + (event.direction == 1 ? "on" : "off"));
+            }
+
+            @Override
+            public void disconnectedEvent() {
+                // Without this, the sample would seem to wait for the inputs, but nothing could come any more.
+                System.out.println("The connection is lost. Changed pins stay as they are. Type quit to end.");
             }
         });
         if (api == null) {
@@ -68,12 +78,33 @@ public class Gpio {
 
     private void run() throws Exception {
         NurGPIOConfig[] original = api.getGPIOConfigure();
+        Timer keepAlive = keepConnectionOpen();
         try {
             showPins();
             readCommands();
         } finally {
+            keepAlive.cancel();
             api.setGPIOConfigure(original); // for an output this includes its level, see switchOutputs()
         }
+    }
+
+    /**
+     * Sends a command now and then. A network reader can close a connection on which no commands come, an FR26
+     * for example after 60 seconds. A program that only waits for events needs this.
+     */
+    private Timer keepConnectionOpen() {
+        Timer timer = new Timer(true); // a daemon thread, which does not keep the program running
+        timer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                try {
+                    api.ping();
+                } catch (Exception e) {
+                    // disconnectedEvent() tells the user.
+                }
+            }
+        }, PING_INTERVAL_MS, PING_INTERVAL_MS);
+        return timer;
     }
 
     private void readCommands() throws Exception {
