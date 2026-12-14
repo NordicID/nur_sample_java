@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // Open a sample, then press F5.
+            "type": "java",
+            "name": "Run current sample",
+            "request": "launch",
+            "mainClass": "${file}",
+            "args": "${input:arguments}",
+            // jSerialComm has native code. Without this, JDK 24 and later print a warning.
+            "vmArgs": "--enable-native-access=ALL-UNNAMED",
+            // Some samples read the keyboard, which the debug console cannot do.
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "arguments",
+            "type": "promptString",
+            "description": "Reader and other arguments, such as tcp://192.168.1.110 or COM7. Leave empty for the reader on USB.",
+            "default": ""
+        }
+    ]
+}
