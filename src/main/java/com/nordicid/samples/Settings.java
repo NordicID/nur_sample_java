@@ -60,8 +60,8 @@ public class Settings {
         System.out.println("  Inventory: Q " + setup.inventoryQ + ", session " + setup.inventorySession
                 + ", rounds " + setup.inventoryRounds);
         for (AntennaMapping antenna : api.getAntennaMapping()) {
-            boolean enabled = (setup.antennaMaskEx & 1 << antenna.antennaId) != 0;
-            System.out.println("  Antenna:   " + antenna.name + (enabled ? " on" : " off"));
+            System.out.println("  Antenna:   " + antenna.name
+                    + (api.isAntennaEnabled(antenna.antennaId) ? " on" : " off"));
         }
     }
 
@@ -88,7 +88,8 @@ public class Settings {
             flags |= NurApi.SETUP_RFPROFILE;
         } else {
             // Older readers have no profiles, but separate settings such as the link frequency.
-            changed.linkFreq = original.linkFreq == 256000 ? 320000 : 256000;
+            changed.linkFreq = original.linkFreq == NurApi.LINK_FREQUENCY_256000
+                    ? NurApi.LINK_FREQUENCY_320000 : NurApi.LINK_FREQUENCY_256000;
             flags |= NurApi.SETUP_LINKFREQ;
         }
 

@@ -11,7 +11,8 @@ import java.util.List;
  * <p>This does not find readers on USB. The other samples do that when they get no address.
  *
  * <p>What you need: a network reader in the same network as this computer. A search does not go through
- * routers, and a firewall on this computer can block the answers.
+ * routers, and a firewall on this computer can block the answers. One search can miss a reader, especially on
+ * Wi-Fi, so run it again if one is missing.
  *
  * <p>Run it. It has no arguments:
  * <pre>
@@ -29,6 +30,10 @@ public class DeviceSearch {
             System.out.println("Searching for readers. This takes some seconds.");
             List<NurEthConfig> readers = api.queryEthDevices();
             System.out.println("Readers found: " + readers.size());
+            if (readers.isEmpty()) {
+                System.out.println("Try again, because a search can miss a reader. Check also that it is in the"
+                        + " same network, and the firewall of this computer.");
+            }
             for (NurEthConfig reader : readers) {
                 showReader(reader);
             }

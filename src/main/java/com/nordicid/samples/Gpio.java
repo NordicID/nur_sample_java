@@ -15,8 +15,11 @@ import java.util.TreeSet;
 /**
  * Shows the GPIO pins of the reader, reports changes of the inputs, and switches outputs.
  *
- * <p>Type commands while it runs. The sample switches an output only when you tell it to, and restores the
- * outputs and the configuration when it ends. <b>Check what is wired to an output before you switch it.</b>
+ * <p>Type commands while it runs. The sample switches an output only when you tell it to. <b>Check what is
+ * wired to an output before you switch it.</b>
+ *
+ * <p><b>End it with the command quit</b>, which restores the outputs and the configuration. If you stop it in
+ * another way, or the connection is lost, they stay changed until the reader restarts.
  *
  * <p>What you need: a reader with GPIO pins, such as a fixed reader. Handheld readers usually have none.
  *
@@ -32,9 +35,6 @@ import java.util.TreeSet;
 public class Gpio {
     private final NurApi api;
 
-    /** The pins that the sample has switched, as indexes: 0 is GPIO1. */
-    private final Set<Integer> switchedPins = new TreeSet<>();
-
     private Gpio(NurApi api) {
         this.api = api;
     }
@@ -43,9 +43,10 @@ public class Gpio {
         NurApi api = ReaderConnection.open(args, new ReaderEvents() {
             @Override
             public void IOChangeEvent(NurEventIOChange event) {
-                // Some readers also have sensors, which use the same event.
-                String source = event.sensor ? "Sensor " + event.source : pinName(event.source);
-                System.out.println(source + " changed to " + (event.direction == 1 ? "on" : "off"));
+                // Sensors and the trigger button of handheld readers use the same event.
+                boolean pin = !event.sensor && event.source < NurApi.MAX_GPIO;
+                System.out.println((pin ? pinName(event.source) : "Another source") + " changed to "
+                        + (event.direction == 1 ? "on" : "off"));
             }
         });
         if (api == null) {
@@ -66,25 +67,18 @@ public class Gpio {
     }
 
     private void run() throws Exception {
-        NurGPIOConfig[] originalConfig = api.getGPIOConfigure();
-        boolean[] originalStates = new boolean[originalConfig.length];
-        for (int i = 0; i < originalConfig.length; i++) {
-            originalStates[i] = originalConfig[i].available && api.getGPIOStatus(i).state;
-        }
-
+        NurGPIOConfig[] original = api.getGPIOConfigure();
         try {
             showPins();
             readCommands();
         } finally {
-            for (int pin : switchedPins) {
-                api.setGPIOStatusEx(pin, originalStates[pin]);
-            }
-            api.setGPIOConfigure(originalConfig);
+            api.setGPIOConfigure(original); // for an output this includes its level, see switchOutputs()
         }
     }
 
     private void readCommands() throws Exception {
-        System.out.println("Commands: show, watch (report changes of inputs), on 3, off 3, on 3 4, quit");
+        System.out.println("Commands: show, watch (report changes of inputs), on 3, off 3, on 3 4,"
+                + " quit (restores everything)");
         BufferedReader keyboard = new BufferedReader(new InputStreamReader(System.in));
         String line;
         while ((line = keyboard.readLine()) != null) {
@@ -144,13 +138,16 @@ public class Gpio {
                 return;
             }
             pins.add(pin);
-            config[pin].enabled = true; // or switching it fails with error 5, invalid parameter
+            // Switching an output that is not enabled fails with error 5, invalid parameter. It gets a level as
+            // soon as it is enabled. For an output, the edge is this level and not an edge, so set it too. With
+            // the old value, "off" could switch the output on for a moment.
+            config[pin].enabled = true;
+            config[pin].edge = state ? NurApi.GPIO_EDGE_RISING : NurApi.GPIO_EDGE_FALLING;
         }
         if (pins.isEmpty()) {
             System.out.println("Give the number of an output, such as: on 3");
             return;
         }
-        switchedPins.addAll(pins);
         api.setGPIOConfigure(config);
 
         if (pins.size() == 1) {

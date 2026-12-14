@@ -16,7 +16,11 @@ import java.util.concurrent.TimeUnit;
  * <p>The report has the temperature of the reader and counters of tags and errors since it was started. Use
  * it to watch the condition of readers that run all the time.
  *
- * <p>What you need: a reader. Tags are not needed.
+ * <p><b>Let it run to its end</b>, which takes some seconds. The reader saves the configuration of the regular
+ * reports at once, also over a restart. If you stop the sample before it has restored the configuration, the
+ * reader keeps sending reports.
+ *
+ * <p>What you need: a reader with diagnostics, which older ones do not have. Tags are not needed.
  *
  * <p>Run it, with the reader on USB or with another one:
  * <pre>
@@ -41,6 +45,10 @@ public class Diagnostics {
         }
 
         try {
+            if (!api.getDeviceCaps().hasDiagnostics()) {
+                System.out.println("This reader has no diagnostics.");
+                return;
+            }
             // DIAG_GETREPORT_RESET_STATS instead of NONE would set the counters to 0 after this report.
             System.out.println("Report on request");
             showReport(api.getDiagReport(NurApi.DIAG_GETREPORT_NONE));
@@ -58,9 +66,9 @@ public class Diagnostics {
         api.setDiagnosticsListener(new NurDiagReportListener() {
             @Override
             public void diagReportEvent(NurRespDiagGetReport report) {
-                // Another reason for a report is a warning, such as a high temperature.
+                // The reader also sends a report at once when a warning starts or ends.
                 boolean periodic = (report.flags & NurApi.DIAG_REPORT_PERIODIC) != 0;
-                System.out.println(periodic ? "Regular report" : "Warning");
+                System.out.println(periodic ? "Regular report" : "Report because of a warning");
                 showReport(report);
                 reports.countDown();
             }
@@ -68,6 +76,8 @@ public class Diagnostics {
 
         NurRespDiagConfig original = api.getDiagConfig();
         try {
+            // This writes the permanent memory of the reader, which wears out. An application should compare with
+            // getDiagConfig() first, and not write the same configuration each time it starts.
             api.setDiagConfig(NurApi.DIAG_CFG_NOTIFY_PERIODIC | NurApi.DIAG_CFG_NOTIFY_WARN, INTERVAL_S);
             System.out.println("Waiting for two reports, one every " + INTERVAL_S + " seconds");
             long end = System.currentTimeMillis() + TIMEOUT_S * 1000;
@@ -89,15 +99,27 @@ public class Diagnostics {
     }
 
     private static void showReport(NurRespDiagGetReport report) {
-        System.out.println("  Running for:   " + report.uptime / 1000 + " s, radio on for "
-                + report.rfActiveTime / 1000 + " s");
+        System.out.println("  Running for:   " + seconds(report.uptime) + " s, radio on for "
+                + seconds(report.rfActiveTime) + " s");
         if (report.temperature != NO_TEMPERATURE) {
             System.out.println("  Temperature:   " + report.temperature + " C");
         }
+        System.out.println("  Warnings:      temperature "
+                + yesNo(report, NurApi.DIAG_REPORT_TEMP_HIGH | NurApi.DIAG_REPORT_TEMP_OVER)
+                + ", low voltage " + yesNo(report, NurApi.DIAG_REPORT_LOWVOLT));
         System.out.println("  Tags found:    " + report.invTags + ", collisions " + report.invColl);
         System.out.println("  Tags read:     " + report.readTags + ", failed " + report.readErrors);
         System.out.println("  Tags written:  " + report.writeTags + ", failed " + report.writeErrors);
         System.out.println("  Reader errors: antenna " + report.antennaErrors + ", hardware " + report.hwErrors
                 + ", temperature or voltage " + report.errorConds);
+    }
+
+    private static String yesNo(NurRespDiagGetReport report, int flags) {
+        return (report.flags & flags) != 0 ? "yes" : "no";
+    }
+
+    /** NurApi gives a time of more than 24 days as a negative number. After 49 days it starts from 0 again. */
+    private static long seconds(long milliseconds) {
+        return (milliseconds & 0xFFFFFFFFL) / 1000;
     }
 }
