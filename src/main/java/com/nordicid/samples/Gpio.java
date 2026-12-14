@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.TreeSet;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Shows the GPIO pins of the reader, reports changes of the inputs, and switches outputs.
@@ -56,7 +57,8 @@ public class Gpio {
             @Override
             public void disconnectedEvent() {
                 // Without this, the sample would seem to wait for the inputs, but nothing could come any more.
-                System.out.println("The connection is lost. Changed pins stay as they are. Type quit to end.");
+                System.out.println("The connection is lost. Changed pins stay as they are until the reader restarts."
+                        + " Type quit to end.");
             }
         });
         if (api == null) {
@@ -99,8 +101,11 @@ public class Gpio {
             public void run() {
                 try {
                     api.ping();
+                } catch (TimeoutException e) {
+                    // A network can stop working without closing the connection. Then no disconnectedEvent() comes.
+                    System.out.println("The reader does not answer.");
                 } catch (Exception e) {
-                    // disconnectedEvent() tells the user.
+                    // The connection is closed, and disconnectedEvent() has told the user.
                 }
             }
         }, PING_INTERVAL_MS, PING_INTERVAL_MS);
