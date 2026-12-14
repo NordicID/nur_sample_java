@@ -30,81 +30,90 @@ import java.util.Set;
  * Streaming and filters</a>
  */
 public class InventoryStream {
-    private static final int DURATION_MS = 30000;
+    private static final int DURATION_S = 30;
 
     private final NurApi api;
-    private final Set<String> uniqueEpcs = new HashSet<>();
 
-    /** Makes sure that an event does not start the stream again after {@link #stop()}. */
-    private final Object streamLock = new Object();
+    /** Protects the fields below. Events come on a thread of NurApi and not on the main thread. */
+    private final Object lock = new Object();
+    private final Set<String> uniqueEpcs = new HashSet<>();
     private boolean running;
 
     private InventoryStream(NurApi api) {
         this.api = api;
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         NurApi api = ReaderConnection.open(args, new ReaderEvents());
         if (api == null) {
             return; // open() has printed the reason
         }
 
         try {
-            InventoryStream stream = new InventoryStream(api);
-            stream.start();
-            System.out.println("Reading tags for 30 seconds. Press Enter to stop earlier.");
-            long end = System.currentTimeMillis() + DURATION_MS;
-            while (System.currentTimeMillis() < end && System.in.available() == 0) {
-                Thread.sleep(100);
-            }
-            stream.stop();
+            new InventoryStream(api).run();
+        } catch (Exception e) {
+            System.out.println("Inventory failed: " + e);
         } finally {
             api.dispose();
         }
     }
 
-    private void start() throws Exception {
+    private void run() throws Exception {
         api.setListener(new ReaderEvents() {
             @Override
             public void inventoryStreamEvent(NurEventInventory event) {
-                showNewTags();
-                if (event.stopped) {
-                    restart();
-                }
+                handleEvent(event);
             }
         });
         api.clearIdBuffer(); // forget the tags of earlier inventories
-        synchronized (streamLock) {
-            running = true;
-            api.startInventoryStream();
+
+        try {
+            synchronized (lock) {
+                running = true;
+                api.startInventoryStream();
+            }
+            System.out.println("Reading tags for " + DURATION_S + " seconds. Press Enter to stop earlier.");
+            long end = System.currentTimeMillis() + DURATION_S * 1000;
+            while (System.currentTimeMillis() < end && System.in.available() == 0 && api.isConnected()) {
+                Thread.sleep(100);
+            }
+        } finally {
+            synchronized (lock) {
+                running = false; // an event that comes after this does not start the stream again
+                api.stopInventoryStream(); // dispose() does not stop it, so the reader would go on for a while
+            }
         }
+        System.out.println("Different tags: " + uniqueEpcs.size());
     }
 
-    private void stop() throws Exception {
-        synchronized (streamLock) {
-            running = false;
-            api.stopInventoryStream(); // or the reader goes on after the program has ended
-        }
-        synchronized (uniqueEpcs) {
-            System.out.println("Different tags: " + uniqueEpcs.size());
+    private void handleEvent(NurEventInventory event) {
+        List<NurTag> tags = takeTags();
+        synchronized (lock) {
+            if (!running) {
+                return;
+            }
+            for (NurTag tag : tags) {
+                if (uniqueEpcs.add(tag.getEpcString())) {
+                    System.out.println(uniqueEpcs.size() + ": " + tag.getEpcString() + "  " + tag.getRssi() + " dBm");
+                }
+            }
+            if (event.stopped) {
+                startAgain();
+            }
         }
     }
 
     /** The reader ends every stream after about 20 seconds, so a longer one must be started again. */
-    private void restart() {
-        synchronized (streamLock) {
-            if (!running) {
-                return;
-            }
-            try {
-                api.startInventoryStream();
-            } catch (Exception e) {
-                System.out.println("Cannot start the stream again: " + e.getMessage());
-            }
+    private void startAgain() {
+        try {
+            api.startInventoryStream();
+        } catch (Exception e) {
+            System.out.println("Cannot start the stream again: " + e);
         }
     }
 
-    private void showNewTags() {
+    /** Moves the tags out of the storage of NurApi, so that the next event has only the tags seen after this one. */
+    private List<NurTag> takeTags() {
         List<NurTag> tags = new ArrayList<>();
         NurTagStorage storage = api.getStorage();
         // NurApi adds tags to the storage on another thread. It cannot receive anything while it waits for
@@ -113,15 +122,8 @@ public class InventoryStream {
             for (int i = 0; i < storage.size(); i++) {
                 tags.add(storage.get(i));
             }
-            storage.clear(); // the next event has only the tags that are seen after this one
+            storage.clear();
         }
-
-        synchronized (uniqueEpcs) {
-            for (NurTag tag : tags) {
-                if (uniqueEpcs.add(tag.getEpcString())) {
-                    System.out.println(uniqueEpcs.size() + ": " + tag.getEpcString() + "  " + tag.getRssi() + " dBm");
-                }
-            }
-        }
+        return tags;
     }
 }

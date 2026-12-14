@@ -1,7 +1,6 @@
 package com.nordicid.samples;
 
 import com.nordicid.nurapi.NurApi;
-import com.nordicid.nurapi.NurApiException;
 import com.nordicid.samples.common.ReaderConnection;
 import com.nordicid.samples.common.ReaderEvents;
 import com.nordicid.samples.common.TagSelection;
@@ -33,19 +32,28 @@ public class ReadTag {
     private static final int EPC_START_WORD = 2;
 
     public static void main(String[] args) throws Exception {
+        byte[] wantedEpc;
+        try {
+            wantedEpc = TagSelection.epcArgument(args, 0);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+            return;
+        }
+
         NurApi api = ReaderConnection.open(args, new ReaderEvents(), 1);
         if (api == null) {
             return; // open() has printed the reason
         }
 
         try {
-            byte[] epc = TagSelection.select(api, ReaderConnection.withoutReader(args));
+            byte[] epc = TagSelection.select(api, wantedEpc);
             if (epc != null) {
                 readTag(api, epc);
             }
-        } catch (NurApiException e) {
-            // Normal with radio: the tag has moved, or the signal is weak. An application should try a few times.
-            System.out.println("Reading failed: " + e.getMessage());
+        } catch (Exception e) {
+            // A G2 error is normal with radio: the tag has moved, or the signal is weak. An application should
+            // then try a few times.
+            System.out.println("Reading failed: " + e);
         } finally {
             api.dispose();
         }

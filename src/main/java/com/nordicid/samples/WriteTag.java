@@ -1,13 +1,11 @@
 package com.nordicid.samples;
 
 import com.nordicid.nurapi.NurApi;
-import com.nordicid.nurapi.NurApiException;
 import com.nordicid.samples.common.ReaderConnection;
 import com.nordicid.samples.common.ReaderEvents;
 import com.nordicid.samples.common.TagSelection;
 
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * Writes the EPC of one tag.
@@ -16,7 +14,8 @@ import java.util.List;
  * but does not change it.
  *
  * <p>What you need: a reader and one tag near it that you may change. With several tags, give the EPC of
- * one as an argument. Writing needs more power than reading, so keep the tag close to the reader.
+ * one as an argument. Keep tags with the same EPC away, because the reader cannot tell them apart. Writing
+ * needs more power than reading, so keep the tag close to the reader.
  *
  * <p>Run it without a change, for a tag with a given EPC, and with a new EPC for that tag:
  * <pre>
@@ -30,21 +29,22 @@ import java.util.List;
  * Write a new EPC</a>
  */
 public class WriteTag {
-    /** Long enough to have the serial number, so that it is different in every tag. */
+    /** Long enough for the serial number of the chip. A tag with a shorter TID gives an error. */
     private static final int TID_BYTES = 12;
 
-    /** The EPC bank starts with the words CRC and PC. The EPC comes after them. */
+    /** The EPC bank has the CRC in word 0, the PC in word 1 and the EPC after them. */
     private static final int PC_WORD = 1;
-    private static final int EPC_WORD = 2;
+    private static final int PC_BYTES = 2;
 
     public static void main(String[] args) throws Exception {
-        List<String> arguments = ReaderConnection.withoutReader(args);
-        byte[] newEpc = null;
-        if (arguments.size() > 1) {
-            newEpc = TagSelection.parseEpc(arguments.get(1));
-            if (newEpc == null) {
-                return; // parseEpc() has printed the reason
-            }
+        byte[] wantedEpc;
+        byte[] newEpc;
+        try {
+            wantedEpc = TagSelection.epcArgument(args, 0);
+            newEpc = TagSelection.epcArgument(args, 1);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+            return;
         }
 
         NurApi api = ReaderConnection.open(args, new ReaderEvents(), 2);
@@ -53,14 +53,12 @@ public class WriteTag {
         }
 
         try {
-            byte[] epc = TagSelection.select(api, arguments);
+            byte[] epc = TagSelection.select(api, wantedEpc);
             if (epc != null) {
                 writeEpc(api, epc, newEpc == null ? epc : newEpc);
             }
-        } catch (NurApiException e) {
-            System.out.println("Writing failed: " + e.getMessage());
-            System.out.println("The tag may have only a part of the new EPC now. Move it closer to the reader,"
-                    + " look up its EPC with SimpleInventory and write again.");
+        } catch (Exception e) {
+            System.out.println("Cannot read the tag: " + e);
         } finally {
             api.dispose();
         }
@@ -69,25 +67,46 @@ public class WriteTag {
     private static void writeEpc(NurApi api, byte[] epc, byte[] newEpc) throws Exception {
         // Select the tag by its TID, which stays the same. The reader writes in several steps and selects the
         // tag again for each one. With the EPC, it would not find the tag after the first step has changed it.
+        // This is why the sample does not use NurApi.writeEpcByEpc().
         byte[] tid = api.readTagByEpc(epc, epc.length, NurApi.BANK_TID, 0, TID_BYTES);
-        int tidBits = tid.length * 8;
 
-        System.out.println("Writing the EPC " + NurApi.byteArrayToHexString(newEpc));
-        byte lengthBits = (byte) (newEpc.length / 2 << 3); // the first 5 bits of the PC: length in words
-        if (newEpc.length == epc.length) {
-            api.writeTag(NurApi.BANK_TID, 0, tidBits, tid, NurApi.BANK_EPC, EPC_WORD, newEpc.length, newEpc);
-        } else {
-            // The length is in the PC, so write that too. The other bits of the PC become 0.
-            byte[] pcAndEpc = new byte[2 + newEpc.length];
-            pcAndEpc[0] = lengthBits;
-            System.arraycopy(newEpc, 0, pcAndEpc, 2, newEpc.length);
-            api.writeTag(NurApi.BANK_TID, 0, tidBits, tid, NurApi.BANK_EPC, PC_WORD, pcAndEpc.length, pcAndEpc);
+        // Another tag can have answered, if its EPC starts with the same digits. Do not write to that one.
+        byte[] before = readPcAndEpc(api, tid, epc.length);
+        if (!hasEpc(before, epc)) {
+            System.out.println("Another tag answered. Keep other tags away and try again.");
+            return;
         }
 
-        // Read it back to be sure that the tag has the whole EPC, and the right length.
-        byte[] written = api.readTag(NurApi.BANK_TID, 0, tidBits, tid, NurApi.BANK_EPC, PC_WORD, 2 + newEpc.length);
-        boolean sameLength = (written[0] & 0xF8) == (lengthBits & 0xF8);
-        boolean sameEpc = Arrays.equals(Arrays.copyOfRange(written, 2, written.length), newEpc);
-        System.out.println(sameLength && sameEpc ? "The tag has the EPC." : "The tag does not have the whole EPC.");
+        // The first 5 bits of the PC are the length of the EPC in words. Keep its other bits.
+        byte[] pcAndEpc = new byte[PC_BYTES + newEpc.length];
+        pcAndEpc[0] = (byte) (newEpc.length / 2 << 3 | before[0] & 0x07);
+        pcAndEpc[1] = before[1];
+        System.arraycopy(newEpc, 0, pcAndEpc, PC_BYTES, newEpc.length);
+
+        System.out.println("Writing the EPC " + NurApi.byteArrayToHexString(newEpc));
+        try {
+            api.writeTag(NurApi.BANK_TID, 0, tid.length * 8, tid,
+                    NurApi.BANK_EPC, PC_WORD, pcAndEpc.length, pcAndEpc);
+        } catch (Exception e) {
+            System.out.println("Writing failed: " + e);
+            System.out.println("The tag may have only a part of the new EPC now. SimpleInventory shows its EPC,"
+                    + " and you can write it again.");
+            return;
+        }
+
+        boolean written = hasEpc(readPcAndEpc(api, tid, newEpc.length), newEpc);
+        System.out.println(written ? "The tag has the EPC." : "The tag does not have the whole EPC.");
+    }
+
+    private static byte[] readPcAndEpc(NurApi api, byte[] tid, int epcLength) throws Exception {
+        return api.readTag(NurApi.BANK_TID, 0, tid.length * 8, tid,
+                NurApi.BANK_EPC, PC_WORD, PC_BYTES + epcLength);
+    }
+
+    /** Checks the length in the PC too. Without that, a longer EPC with the same start would also match. */
+    private static boolean hasEpc(byte[] pcAndEpc, byte[] epc) {
+        int lengthInWords = (pcAndEpc[0] & 0xFF) >> 3;
+        return lengthInWords * 2 == epc.length
+                && Arrays.equals(Arrays.copyOfRange(pcAndEpc, PC_BYTES, pcAndEpc.length), epc);
     }
 }

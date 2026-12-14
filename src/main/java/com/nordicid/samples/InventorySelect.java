@@ -62,6 +62,8 @@ public class InventorySelect {
                 NurTag tag = tags.get(i);
                 System.out.println(tag.getEpcString() + "  " + tag.getRssi() + " dBm");
             }
+        } catch (Exception e) {
+            System.out.println("Inventory failed: " + e);
         } finally {
             api.dispose();
         }

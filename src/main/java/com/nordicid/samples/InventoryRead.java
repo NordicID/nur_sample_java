@@ -26,7 +26,7 @@ import com.nordicid.samples.common.ReaderEvents;
  * Reading data with the inventory</a>
  */
 public class InventoryRead {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         NurApi api = ReaderConnection.open(args, new ReaderEvents());
         if (api == null) {
             return; // open() has printed the reason
@@ -44,6 +44,8 @@ public class InventoryRead {
                 // this only turns it off: the reader keeps the new address and length, but does not use them.
                 api.setIRConfig(original);
             }
+        } catch (Exception e) {
+            System.out.println("Inventory failed: " + e);
         } finally {
             api.dispose();
         }

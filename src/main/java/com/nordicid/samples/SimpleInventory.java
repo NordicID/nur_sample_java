@@ -22,7 +22,7 @@ import com.nordicid.samples.common.ReaderEvents;
  * Running an inventory</a>
  */
 public class SimpleInventory {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         NurApi api = ReaderConnection.open(args, new ReaderEvents());
         if (api == null) {
             return; // open() has printed the reason
@@ -49,6 +49,8 @@ public class SimpleInventory {
                 NurTag tag = tags.get(i);
                 System.out.println(tag.getEpcString() + "  " + tag.getRssi() + " dBm  " + tag.getPhysicalAntenna());
             }
+        } catch (Exception e) {
+            System.out.println("Inventory failed: " + e);
         } finally {
             api.dispose();
         }
