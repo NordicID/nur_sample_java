@@ -1,0 +1,4 @@
+# The shell script fails on Linux with Windows line endings, and the batch file needs them.
+gradlew text eol=lf
+*.bat   text eol=crlf
+*.jar   binary

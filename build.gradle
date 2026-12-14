@@ -1,0 +1,51 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    // Only this repository has the Nordic ID libraries, so do not look for them in Maven Central.
+    exclusiveContent {
+        forRepository {
+            maven { url = uri('https://raw.githubusercontent.com/NordicID/nur_sdk/master/java/maven') }
+        }
+        filter { includeGroup 'com.nordicid' }
+    }
+    mavenCentral() // the serial transport needs jSerialComm
+}
+
+dependencies {
+    implementation 'com.nordicid:nurapi:1.12.2'
+    implementation 'com.nordicid:nurapi-transport-tcp:1.0.0'    // network readers
+    implementation 'com.nordicid:nurapi-transport-serial:1.0.0' // USB and serial ports
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8 // NurApi runs on Java 8, so the samples do too
+    options.encoding = 'UTF-8'
+}
+
+// Every class in this folder is a sample. Select one with -Psample=<name>.
+def samplePackage = 'com.nordicid.samples'
+def samples = fileTree('src/main/java/com/nordicid/samples') { include '*.java' }
+        .collect { it.name - '.java' }.sort()
+def sample = findProperty('sample')
+
+application {
+    mainClass = "${samplePackage}.${sample}"
+    // jSerialComm has native code. Without this, JDK 24 and later print a warning.
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}
+
+// The samples run from here. A package would not know which sample to start.
+['startScripts', 'distZip', 'distTar', 'installDist'].each { name ->
+    tasks.named(name) { enabled = false }
+}
+
+tasks.named('run') {
+    standardInput = System.in // some samples read the keyboard
+    doFirst {
+        if (!(sample in samples)) {
+            throw new GradleException("Select a sample with -Psample=<name>: ${samples.join(', ')}")
+        }
+    }
+}
