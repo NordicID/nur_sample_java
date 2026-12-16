@@ -22,11 +22,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.Objects;
 
 /** The sidebar: finds and connects a reader, and shows what the connected reader is and has. */
 public class SidebarController {
     @FXML
     private Label stateLabel;
+    @FXML
+    private Label addressLabel;
     @FXML
     private Label problemLabel;
     @FXML
@@ -61,18 +64,16 @@ public class SidebarController {
     }
 
     void show(ReaderStatus status) {
-        stateLabel.setText(switch (status.state()) {
-            case DISCONNECTED -> "Disconnected";
-            case CONNECTING -> "Connecting to " + status.address() + "…";
-            case CONNECTED -> "Connected to " + status.address();
-            case RECONNECTING -> "Reconnecting to " + status.address() + "…";
-        });
+        boolean disconnected = status.state() == State.DISCONNECTED;
+        stateLabel.setText(status.state().label());
+        addressLabel.setText(disconnected ? null : status.address().text());
+        setShown(addressLabel, !disconnected);
         showProblem(status.problem());
 
-        boolean disconnected = status.state() == State.DISCONNECTED;
         setShown(connectPane, disconnected);
         setShown(foundCard, disconnected);
-        setShown(disconnectButton, status.isConnected() || status.state() == State.RECONNECTING);
+        setShown(disconnectButton, !disconnected);
+        disconnectButton.setDisable(false);
         setShown(readerCard, status.isConnected());
         setShown(accessoriesCard, status.isConnected());
         if (status.isConnected()) {
@@ -123,8 +124,11 @@ public class SidebarController {
         }
     }
 
+    /** An attempt to connect cannot be interrupted, so disconnecting can take some seconds. */
     @FXML
     private void disconnect() {
+        stateLabel.setText("Disconnecting…");
+        disconnectButton.setDisable(true);
         session.disconnect();
     }
 
@@ -144,7 +148,8 @@ public class SidebarController {
                 if (failure == null) {
                     addFound(readers);
                 } else {
-                    foundList.getChildren().add(helpLabel(kind.label() + ": " + failure.getMessage()));
+                    foundList.getChildren().add(helpLabel(
+                            kind.label() + ": searching failed. " + Objects.toString(failure.getMessage(), "")));
                 }
                 setRunningSearches(runningSearches - 1);
             }));

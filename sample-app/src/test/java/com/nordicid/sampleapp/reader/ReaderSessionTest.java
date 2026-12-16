@@ -35,6 +35,14 @@ class ReaderSessionTest {
     }
 
     @Test
+    void commandFailsWhenClosed() {
+        session.close();
+        Exception e = assertThrows(ExecutionException.class,
+                () -> session.run(api -> api.ping()).get(5, TimeUnit.SECONDS));
+        assertInstanceOf(IllegalStateException.class, e.getCause());
+    }
+
+    @Test
     void tellsWhyConnectingFailed() throws Exception {
         BlockingQueue<ReaderStatus> statuses = new LinkedBlockingQueue<>();
         session.addStatusListener(statuses::add);

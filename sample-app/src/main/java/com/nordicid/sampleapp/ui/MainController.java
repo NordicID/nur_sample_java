@@ -58,7 +58,8 @@ public class MainController {
     }
 
     private void show(ReaderStatus status) {
-        connectionBadge.setText(status.isConnected() ? "Connected — " + status.details().name() : "Disconnected");
+        String state = status.state().label();
+        connectionBadge.setText(status.isConnected() ? state + " — " + status.details().name() : state);
         statusLabel.setText(status.isConnected() ? status.address().text() : "No reader connected");
         sidebarController.show(status);
         showTabs(status);
@@ -77,6 +78,9 @@ public class MainController {
         tabs.add(diagnosticsTab);
         tabs.add(eventLogTab);
 
+        if (tabPane.getTabs().equals(tabs)) {
+            return;
+        }
         Tab selected = tabPane.getSelectionModel().getSelectedItem();
         tabPane.getTabs().setAll(tabs);
         tabPane.getSelectionModel().select(tabs.contains(selected) ? selected : inventoryTab);

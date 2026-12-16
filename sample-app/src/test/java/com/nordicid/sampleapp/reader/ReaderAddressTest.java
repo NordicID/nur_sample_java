@@ -33,7 +33,8 @@ class ReaderAddressTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"tcp://", "tcp://:4333", "tcp://a b", "tcp://reader:port", "tcp://reader:0", "tcp://reader:65536"})
+    @ValueSource(strings = {"tcp://", "tcp://:4333", "tcp://a b", "tcp://reader:port",
+        "tcp://reader:0", "tcp://reader:65536"})
     void explainsTheNetworkForm(String input) {
         Exception e = assertThrows(IllegalArgumentException.class, () -> ReaderAddress.parse(input));
         assertEquals("Not a network address", e.getMessage().split("\\.")[0]);

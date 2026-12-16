@@ -19,6 +19,7 @@
             <Label maxWidth="Infinity" styleClass="card-header" text="Connection"/>
             <VBox styleClass="card-body">
                 <Label fx:id="stateLabel"/>
+                <Label fx:id="addressLabel" styleClass="mono"/>
                 <Label fx:id="problemLabel" styleClass="problem" wrapText="true"/>
                 <VBox fx:id="connectPane" spacing="12">
                     <VBox spacing="4">

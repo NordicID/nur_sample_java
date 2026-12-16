@@ -51,7 +51,7 @@ public final class ReaderDiscovery {
                     case SERIAL -> searchSerialPorts();
                     case BLUETOOTH -> searchBluetooth();
                 });
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) { // LinkageError: the native code of a transport is missing
                 result.completeExceptionally(e);
             }
         }, "search " + kind);
