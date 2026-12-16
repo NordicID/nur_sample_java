@@ -20,7 +20,7 @@ public class SampleApp extends Application {
         loader.<MainController>getController().start(session);
 
         stage.setTitle("Brady Java sample application");
-        stage.setMinWidth(1000);
+        stage.setMinWidth(1280);
         stage.setMinHeight(640);
         stage.show();
     }

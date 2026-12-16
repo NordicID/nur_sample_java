@@ -16,7 +16,7 @@
 <HBox spacing="16" styleClass="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.nordicid.sampleapp.ui.InventoryController">
     <VBox spacing="12" HBox.hgrow="ALWAYS">
-        <VBox fx:id="readerPane" spacing="12">
+        <VBox fx:id="readerPane" minHeight="-Infinity" spacing="12">
             <fx:include fx:id="settings" source="settings.fxml"/>
             <HBox alignment="BOTTOM_LEFT" spacing="12">
                 <HBox fx:id="setupControls" spacing="12">
@@ -63,7 +63,7 @@
             <xAxis><NumberAxis fx:id="timeAxis" autoRanging="false" label="Time (s)" tickUnit="10"/></xAxis>
             <yAxis><NumberAxis label="Tags/s"/></yAxis>
         </LineChart>
-        <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table" minHeight="80" VBox.vgrow="ALWAYS">
             <placeholder><Label styleClass="help" text="No tags have been read."/></placeholder>
         </TableView>
     </VBox>

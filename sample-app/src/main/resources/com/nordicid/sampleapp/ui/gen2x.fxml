@@ -10,7 +10,7 @@
 
 <VBox spacing="12" styleClass="settings-page" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.nordicid.sampleapp.ui.Gen2xController">
-    <FlowPane hgap="16" rowValignment="BOTTOM" vgap="12">
+    <FlowPane hgap="16" prefWrapLength="600" rowValignment="BOTTOM" vgap="12">
         <VBox spacing="4">
             <Label labelFor="$modeBox" styleClass="help" text="Tags that answer"/>
             <ComboBox fx:id="modeBox" prefWidth="190"/>
@@ -26,7 +26,7 @@
         </VBox>
         <CheckBox fx:id="scanIdBox" text="ScanID"/>
     </FlowPane>
-    <FlowPane fx:id="scanIdPane" hgap="12" vgap="12">
+    <FlowPane fx:id="scanIdPane" hgap="12" prefWrapLength="600" vgap="12">
         <VBox spacing="4">
             <Label labelFor="$codeBox" styleClass="help" text="Code"/>
             <ComboBox fx:id="codeBox" prefWidth="130"/>
@@ -57,5 +57,5 @@
         </VBox>
     </FlowPane>
     <Label styleClass="help" wrapText="true"
-           text="TagFocus finds tags that have not answered yet. Use it with session 1. FastID adds the TID to the result. These need tags that support Gen2X or FastID."/>
+           text="Use TagFocus with session 1. FastID adds the TID of the tag to the result."/>
 </VBox>

@@ -25,7 +25,7 @@
         <TabPane fx:id="pages" styleClass="settings-pages" tabClosingPolicy="UNAVAILABLE">
             <tabs>
                 <Tab text="RF">
-                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                    <FlowPane hgap="12" prefWrapLength="600" styleClass="settings-page" vgap="12">
                         <VBox spacing="4">
                             <Label labelFor="$powerBox" styleClass="help" text="TX power"/>
                             <ComboBox fx:id="powerBox" prefWidth="120"/>
@@ -37,7 +37,7 @@
                     </FlowPane>
                 </Tab>
                 <Tab text="Antennas">
-                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                    <FlowPane hgap="12" prefWrapLength="600" styleClass="settings-page" vgap="12">
                         <VBox spacing="4">
                             <Label styleClass="help" text="Antennas in use"/>
                             <FlowPane fx:id="antennaPane" hgap="16" prefWrapLength="400" vgap="8"/>
@@ -52,7 +52,7 @@
                     <fx:include fx:id="filters" source="filters.fxml"/>
                 </Tab>
                 <Tab fx:id="readPage" text="Inventory read">
-                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                    <FlowPane hgap="12" prefWrapLength="600" styleClass="settings-page" vgap="12">
                         <CheckBox fx:id="readBox" text="Read tag memory during the inventory"/>
                         <VBox spacing="4">
                             <Label labelFor="$readBankBox" styleClass="help" text="Bank"/>
@@ -69,7 +69,7 @@
                     </FlowPane>
                 </Tab>
                 <Tab text="RSSI and timeouts">
-                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                    <FlowPane hgap="12" prefWrapLength="600" styleClass="settings-page" vgap="12">
                         <VBox spacing="4">
                             <Label labelFor="$inventoryMinSpinner" styleClass="help" text="Inventory min (dBm)"/>
                             <Spinner fx:id="inventoryMinSpinner" editable="true" prefWidth="100"/>
@@ -106,7 +106,7 @@
                     </FlowPane>
                 </Tab>
                 <Tab text="Power save">
-                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                    <FlowPane hgap="12" prefWrapLength="600" styleClass="settings-page" vgap="12">
                         <VBox spacing="4">
                             <Label labelFor="$powerSaveBox" styleClass="help" text="Pauses in the inventory"/>
                             <ComboBox fx:id="powerSaveBox" prefWidth="240"/>

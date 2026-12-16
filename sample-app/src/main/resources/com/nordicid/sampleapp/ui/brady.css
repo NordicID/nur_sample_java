@@ -335,6 +335,10 @@
     -fx-border-radius: 4;
 }
 
+.settings-pages > .tab-header-area > .headers-region > .tab {
+    -fx-padding: 0 10;
+}
+
 /* Buttons. The plain button is the secondary one. */
 
 .button {
