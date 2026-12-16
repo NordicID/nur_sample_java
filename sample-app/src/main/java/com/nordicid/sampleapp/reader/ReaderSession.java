@@ -2,6 +2,8 @@ package com.nordicid.sampleapp.reader;
 
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurApiTransport;
+import com.nordicid.nurapi.NurEventIOChange;
+import com.nordicid.nurapi.NurEventInventory;
 import com.nordicid.sampleapp.reader.ReaderStatus.State;
 
 import java.util.List;
@@ -31,7 +33,8 @@ public final class ReaderSession implements AutoCloseable {
 
     private final ScheduledExecutorService worker =
             Executors.newSingleThreadScheduledExecutor(task -> new Thread(task, "reader"));
-    private final List<Consumer<ReaderStatus>> listeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<ReaderStatus>> statusListeners = new CopyOnWriteArrayList<>();
+    private final List<ReaderEvents> eventListeners = new CopyOnWriteArrayList<>();
 
     /** The connected reader, or null. */
     private NurApi api;
@@ -46,7 +49,15 @@ public final class ReaderSession implements AutoCloseable {
 
     /** Adds a listener for the connection. It is called on the worker thread, so it must return quickly. */
     public void addStatusListener(Consumer<ReaderStatus> listener) {
-        listeners.add(listener);
+        statusListeners.add(listener);
+    }
+
+    /**
+     * Adds a listener for the events of all readers that are connected later. It is called on a thread of NurApi,
+     * see {@link ReaderEvents}. The session passes on only the events that the application uses.
+     */
+    public void addEventListener(ReaderEvents listener) {
+        eventListeners.add(listener);
     }
 
     /** Selects if a lost connection is opened again. Switching it off also ends the attempts that are going on. */
@@ -141,6 +152,21 @@ public final class ReaderSession implements AutoCloseable {
             public void disconnectedEvent() {
                 post(() -> connectionLost(newApi));
             }
+
+            @Override
+            public void inventoryStreamEvent(NurEventInventory event) {
+                eventListeners.forEach(listener -> listener.inventoryStreamEvent(event));
+            }
+
+            @Override
+            public void inventoryExtendedStreamEvent(NurEventInventory event) {
+                eventListeners.forEach(listener -> listener.inventoryExtendedStreamEvent(event));
+            }
+
+            @Override
+            public void IOChangeEvent(NurEventIOChange event) {
+                eventListeners.forEach(listener -> listener.IOChangeEvent(event));
+            }
         });
         ReaderDetails details;
         try {
@@ -222,7 +248,7 @@ public final class ReaderSession implements AutoCloseable {
     }
 
     private void publish(ReaderStatus status) {
-        listeners.forEach(listener -> listener.accept(status));
+        statusListeners.forEach(listener -> listener.accept(status));
     }
 
     /** The transport says what is wrong. NurApi gives only the step that failed, in the text of the exception. */
