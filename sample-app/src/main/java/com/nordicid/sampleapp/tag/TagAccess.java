@@ -12,9 +12,8 @@ import java.util.stream.Collectors;
 /**
  * Reads and writes the memory of one tag.
  *
- * <p>Many tags can be in range, and they can even have the same EPC. So the tag is identified once, and all later
- * commands select that tag. If the TID has a serial number, they select the tag by it, which is safe also while the EPC
- * changes: the reader writes in several steps, and selects the tag again for each one.
+ * <p>Many tags can be in range, and they can even have the same EPC. So the tag is identified once. Each later command
+ * selects it as the {@link TagSelector} says, and checks that it is the identified tag before it reads or writes.
  *
  * <p>All methods wait for the reader, so do not call them on the thread of the user interface.
  *
@@ -26,47 +25,39 @@ public final class TagAccess {
     private static final int ATTEMPTS = 5;
     /** The reader writes at most 244 bytes with one command. */
     private static final int MAX_WRITE_WORDS = 122;
-    /** The reader compares at most 255 bits. */
-    private static final int MAX_MASK_BYTES = 31;
 
     /** The EPC bank has the CRC in word 0, the PC in word 1 and the EPC after them. */
     private static final int PC_WORD = 1;
     private static final int PC_BYTES = 2;
-    private static final int PC_START_BITS = 16;
 
     private final NurApi api;
     private final TagId tag;
     private final int password;
 
-    /** Selects a tag by a part of its memory. The address is in bits. */
-    private record Selection(MemoryBank bank, int address, byte[] mask) {
-        static Selection byEpc(byte[] epc) {
-            return new Selection(MemoryBank.EPC, MemoryBank.EPC_START_BITS, cut(epc));
-        }
+    /** Selects the tag in the way that the user wants. */
+    private final TagSelection selection;
+    /** Selects the tag in the safest way, to check what the commands have done. */
+    private final TagSelection safestSelection;
 
-        /** With the length in the PC, a longer EPC with the same start does not match. */
-        static Selection byPcAndEpc(byte[] pcAndEpc) {
-            return new Selection(MemoryBank.EPC, PC_START_BITS, cut(pcAndEpc));
-        }
-
-        static Selection byTid(byte[] tid) {
-            return new Selection(MemoryBank.TID, 0, Arrays.copyOf(tid, Tid.lengthWithSerialNumber(tid)));
-        }
-
-        static Selection of(TagId tag) {
-            return tag.hasSerialNumber() ? byTid(tag.tid()) : byPcAndEpc(join(tag.pc(), tag.epc()));
-        }
-
-        private static byte[] cut(byte[] mask) {
-            return Arrays.copyOf(mask, Math.min(mask.length, MAX_MASK_BYTES));
-        }
-    }
-
-    /** @param password the access password of the tag, or 0 if its memory is not locked */
-    public TagAccess(NurApi api, TagId tag, int password) {
+    /**
+     * @param password the access password of the tag, or 0 if its memory is not locked
+     * @throws IllegalArgumentException if the tag cannot be selected like this. The message is for the user.
+     */
+    public TagAccess(NurApi api, TagId tag, TagSelector selector, int password) {
         this.api = api;
         this.tag = tag;
         this.password = password;
+        selection = selector.selectionFor(tag);
+        safestSelection = TagSelector.defaultFor(tag).selectionFor(tag);
+    }
+
+    /** For {@link #identify}, when the tag is not known yet. */
+    private TagAccess(NurApi api) {
+        this.api = api;
+        tag = null;
+        password = 0; // the memory that is read then needs no password
+        selection = null;
+        safestSelection = null;
     }
 
     /**
@@ -79,16 +70,16 @@ public final class TagAccess {
         if (epc.length == 0) {
             throw new TagException("This tag has an empty EPC, so it cannot be told from other tags.");
         }
-        TagAccess access = new TagAccess(api, null, 0); // these memory banks can be read without a password
+        TagAccess access = new TagAccess(api);
         boolean tidKnown = Tid.hasSerialNumber(tid, 0);
-        Selection selection = tidKnown ? Selection.byTid(tid) : Selection.byEpc(epc);
-        byte[] pcAndEpc = access.readPcAndEpc(selection, epc);
+        TagSelection first = tidKnown ? TagSelection.byTid(tid) : TagSelection.byEpc(epc);
+        byte[] pcAndEpc = access.readPcAndEpc(first, epc);
         if (!tidKnown) {
-            selection = Selection.byPcAndEpc(pcAndEpc);
+            first = TagSelection.byPcAndEpc(pcAndEpc);
         }
-        TagId found = new TagId(Arrays.copyOf(pcAndEpc, PC_BYTES), epc, access.readAll(selection, MemoryBank.TID));
+        TagId found = new TagId(Arrays.copyOf(pcAndEpc, PC_BYTES), epc, access.readAll(first, MemoryBank.TID));
         if (found.hasSerialNumber()) {
-            access.readPcAndEpc(Selection.byTid(found.tid()), epc); // checks that both belong to the same tag
+            access.readPcAndEpc(TagSelection.byTid(found.tid()), epc); // checks that both belong to the same tag
         }
         return found;
     }
@@ -99,15 +90,33 @@ public final class TagAccess {
      * @return the content, which is empty if the tag does not have this bank
      */
     public byte[] read(MemoryBank bank) throws Exception {
-        return readAll(Selection.of(tag), bank);
+        checkSelectedTag();
+        return readAll(selection, bank);
+    }
+
+    /**
+     * Checks that the selected tag is the identified one. This does not help if several tags match, because another one
+     * can answer the next time. The user must then keep the others away.
+     */
+    private void checkSelectedTag() throws Exception {
+        checkTid();
+        if (!tag.hasSerialNumber()) {
+            readPcAndEpc(selection, tag.epc()); // other tags can have the same TID
+        }
+    }
+
+    private void checkTid() throws Exception {
+        if (!Arrays.equals(tag.tid(), readAll(selection, MemoryBank.TID))) {
+            throw new TagException("Another tag answered, so nothing was done. Keep other tags away, or select the tag"
+                    + " in another way.");
+        }
     }
 
     /** Measures the signal strength of the tag once, in dBm. */
     public int measureRssi() throws Exception {
-        Selection selection = Selection.of(tag);
         // Without the flag to start continuous tracing, the reader measures only once.
-        return api.traceTag(selection.bank().number(), selection.address(), selection.mask().length * 8,
-                selection.mask(), NurApi.TRACETAG_NO_EPC).rssi;
+        return api.traceTag(selection.bank().number(), selection.startBit(), selection.bits(), selection.mask(),
+                NurApi.TRACETAG_NO_EPC).rssi;
     }
 
     /**
@@ -118,11 +127,7 @@ public final class TagAccess {
      * @throws TagException if writing failed. The message tells what has been written.
      */
     public void write(MemoryBank bank, byte[] before, byte[] after) throws Exception {
-        if (!tag.hasSerialNumber() && PC_BYTES + tag.epc().length > MAX_MASK_BYTES) {
-            throw new TagException("This tag has no serial number and a very long EPC, so it cannot be selected"
-                    + " safely. Nothing was written.");
-        }
-        Selection selection = Selection.of(tag);
+        checkSelectedTag();
         if (!Arrays.equals(before, readAll(selection, bank))) {
             throw new TagException("The memory is not the same any more as when it was read, so nothing was written."
                     + " Read it again.");
@@ -134,20 +139,20 @@ public final class TagAccess {
             String written = i == 0 ? "" : "Written: " + describe(changes.subList(0, i)) + ". ";
             byte[] data = range.of(after);
             try {
-                write(selection, bank, range.address(), data);
+                write(bank, range.address(), data);
             } catch (Exception e) {
                 throw new TagException(written + "Writing " + range + " failed, and a part of it can be on the tag. "
                         + explain(e), e);
             }
-            checkWritten(selection, bank, range, data, written);
+            checkWritten(bank, range, data, written);
         }
     }
 
-    private void checkWritten(Selection selection, MemoryBank bank, WordRange range, byte[] data, String written)
+    private void checkWritten(MemoryBank bank, WordRange range, byte[] data, String written)
             throws TagException {
         byte[] content;
         try {
-            content = read(selection, bank, range.address(), range.bytes());
+            content = read(safestSelection, bank, range.address(), range.bytes());
         } catch (Exception e) {
             throw new TagException(written + "Checking " + range + " after writing failed. " + explain(e), e);
         }
@@ -161,35 +166,46 @@ public final class TagAccess {
     }
 
     /**
-     * Writes a new EPC with any length, and checks that the tag has it. If this fails, it can be called again, also
-     * when the tag has a part of the new EPC.
+     * Writes a new EPC with any length, and checks that the tag has it.
+     *
+     * <p>The reader writes in several steps, and selects the tag again for each one. If the tag is selected by its EPC,
+     * the reader can lose it on the way. If it is selected in another way, this can be called again after a failure.
      *
      * @return the tag with its new EPC
-     * @throws TagException if writing failed, or if the tag has no serial number to select it by
+     * @throws TagException if writing failed
      */
     public TagId writeEpc(byte[] newEpc) throws Exception {
-        if (!tag.hasSerialNumber()) {
-            throw new TagException("This tag has no serial number, so it cannot be selected while its EPC changes."
-                    + " Nothing was written.");
-        }
-        Selection selection = Selection.of(tag);
+        checkTid(); // not the EPC, because after a failure it can be a mixture of the old and the new one
         byte[] oldPc = read(selection, MemoryBank.EPC, PC_WORD, PC_BYTES);
+        byte[] pcAndEpc = withPc(oldPc, newEpc);
+        Exception failure = null;
         try {
-            write(selection, MemoryBank.EPC, PC_WORD, withPc(oldPc, newEpc));
-            byte[] pcAndEpc = read(selection, MemoryBank.EPC, PC_WORD, PC_BYTES + newEpc.length);
-            if (!hasEpc(pcAndEpc, newEpc)) {
-                throw new TagException("The tag does not have the whole EPC.");
-            }
-            return new TagId(Arrays.copyOf(pcAndEpc, PC_BYTES), newEpc, tag.tid());
+            write(MemoryBank.EPC, PC_WORD, pcAndEpc);
         } catch (Exception e) {
-            throw new TagException("Writing the EPC failed, and the tag can have a part of it. " + explain(e)
-                    + " Then write the EPC again, or a shorter one.", e);
+            failure = e;
+        }
+        if (!isReaderGone(failure) && hasNewEpc(pcAndEpc, newEpc)) {
+            return new TagId(Arrays.copyOf(pcAndEpc, PC_BYTES), newEpc, tag.tid());
+        }
+        String reason = failure == null ? "The new EPC was not found on the tag." : explain(failure);
+        throw new TagException("Writing the EPC failed, and the tag can have a part of it. " + reason
+                + " Then write the EPC again. If the tag is not found any more, select it by the TID, or close this"
+                + " window and run the inventory again.", failure);
+    }
+
+    private boolean hasNewEpc(byte[] pcAndEpc, byte[] newEpc) {
+        TagSelection newSelection =
+                tag.hasSerialNumber() ? safestSelection : TagSelection.byPcAndEpc(pcAndEpc);
+        try {
+            return hasEpc(read(newSelection, MemoryBank.EPC, PC_WORD, pcAndEpc.length), newEpc);
+        } catch (Exception e) {
+            return false; // the caller reports that the EPC was not found
         }
     }
 
     /** Reads the PC and the EPC, and checks that the tag has this EPC. */
-    private byte[] readPcAndEpc(Selection selection, byte[] epc) throws Exception {
-        byte[] pcAndEpc = read(selection, MemoryBank.EPC, PC_WORD, PC_BYTES + epc.length);
+    private byte[] readPcAndEpc(TagSelection by, byte[] epc) throws Exception {
+        byte[] pcAndEpc = read(by, MemoryBank.EPC, PC_WORD, PC_BYTES + epc.length);
         if (!hasEpc(pcAndEpc, epc)) {
             throw new TagException("Another tag answered. Keep other tags away and try again.");
         }
@@ -206,48 +222,40 @@ public final class TagAccess {
     /** Puts the PC before the EPC. Its first 5 bits are the length of the EPC in words, and the others stay. */
     static byte[] withPc(byte[] oldPc, byte[] newEpc) {
         byte[] pc = {(byte) (newEpc.length / WordRange.WORD_BYTES << 3 | oldPc[0] & 0x07), oldPc[1]};
-        return join(pc, newEpc);
+        return Bytes.join(pc, newEpc);
     }
 
-    private static byte[] join(byte[] first, byte[] second) {
-        byte[] result = Arrays.copyOf(first, first.length + second.length);
-        System.arraycopy(second, 0, result, first.length, second.length);
-        return result;
-    }
-
-    private byte[] readAll(Selection selection, MemoryBank bank) throws Exception {
-        byte[] content = readWithAttempts(selection, bank, 0, 0); // a length of 0 means all
+    private byte[] readAll(TagSelection by, MemoryBank bank) throws Exception {
+        byte[] content = readWithAttempts(by, bank, 0, 0); // a length of 0 means all
         return content == null ? new byte[0] : content;
     }
 
-    private byte[] read(Selection selection, MemoryBank bank, int address, int bytes) throws Exception {
-        byte[] content = readWithAttempts(selection, bank, address, bytes);
+    private byte[] read(TagSelection by, MemoryBank bank, int address, int bytes) throws Exception {
+        byte[] content = readWithAttempts(by, bank, address, bytes);
         if (content == null || content.length != bytes) {
             throw new TagException("The tag did not send all data. Try again.");
         }
         return content;
     }
 
-    private byte[] readWithAttempts(Selection selection, MemoryBank bank, int address, int bytes) throws Exception {
-        byte[] mask = selection.mask();
-        int selectionBank = selection.bank().number();
+    private byte[] readWithAttempts(TagSelection by, MemoryBank bank, int address, int bytes) throws Exception {
+        int selectionBank = by.bank().number();
         // With a password of 0 the reader would still send it to the tag, which can refuse that.
         return repeat(() -> password == 0
-                ? api.readTag(selectionBank, selection.address(), mask.length * 8, mask, bank.number(), address, bytes)
-                : api.readTag(password, selectionBank, selection.address(), mask.length * 8, mask, bank.number(),
-                        address, bytes));
+                ? api.readTag(selectionBank, by.startBit(), by.bits(), by.mask(), bank.number(), address, bytes)
+                : api.readTag(password, selectionBank, by.startBit(), by.bits(), by.mask(), bank.number(), address,
+                        bytes));
     }
 
-    private void write(Selection selection, MemoryBank bank, int address, byte[] data) throws Exception {
-        byte[] mask = selection.mask();
+    private void write(MemoryBank bank, int address, byte[] data) throws Exception {
         int selectionBank = selection.bank().number();
         repeat(() -> {
             if (password == 0) {
-                api.writeTag(selectionBank, selection.address(), mask.length * 8, mask, bank.number(), address,
-                        data.length, data);
-            } else {
-                api.writeTag(password, selectionBank, selection.address(), mask.length * 8, mask, bank.number(),
+                api.writeTag(selectionBank, selection.startBit(), selection.bits(), selection.mask(), bank.number(),
                         address, data.length, data);
+            } else {
+                api.writeTag(password, selectionBank, selection.startBit(), selection.bits(), selection.mask(),
+                        bank.number(), address, data.length, data);
             }
             return null;
         });
@@ -293,7 +301,7 @@ public final class TagAccess {
         if (failure instanceof NurApiException e) {
             switch (e.error) {
                 case NurApiErrors.NO_TAG, NurApiErrors.G2_SELECT:
-                    return "The tag is not in range. Move it closer and try again.";
+                    return "The tag did not answer. Move it closer, or check what it is selected by.";
                 case NurApiErrors.G2_ACCESS:
                     return "The tag did not give access. Check the access password.";
                 case NurApiErrors.G2_TAG_MEM_OVERRUN:

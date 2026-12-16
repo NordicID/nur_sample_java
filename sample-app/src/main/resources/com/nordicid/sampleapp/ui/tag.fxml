@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
@@ -23,6 +24,20 @@
         <Label labelFor="$passwordField" minWidth="-Infinity" styleClass="help" text="Access password, if locked"/>
         <TextField fx:id="passwordField" minWidth="120" prefWidth="120" promptText="0x12AB34CD" styleClass="mono"/>
     </HBox>
+    <HBox fx:id="selectorPane" alignment="CENTER_LEFT" spacing="8">
+        <Label labelFor="$selectorBox" minWidth="-Infinity" text="Select tag by"/>
+        <ComboBox fx:id="selectorBox" minWidth="130" prefWidth="130"/>
+        <HBox fx:id="maskPane" alignment="CENTER_LEFT" spacing="8">
+            <ComboBox fx:id="maskBankBox" accessibleText="Memory bank of the mask" minWidth="110" prefWidth="110"/>
+            <Label minWidth="-Infinity" text="from bit"/>
+            <Spinner fx:id="maskStartSpinner" accessibleText="First bit of the mask" editable="true" minWidth="80"
+                     prefWidth="80"/>
+            <Label minWidth="-Infinity" text="equal to"/>
+            <TextField fx:id="maskField" accessibleText="Mask in hexadecimal" prefWidth="260"
+                       promptText="Hexadecimal mask" styleClass="mono"/>
+        </HBox>
+    </HBox>
+    <Label fx:id="selectorHelp" styleClass="help" wrapText="true"/>
     <TabPane fx:id="pages" styleClass="settings-pages" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
         <Tab text="Identity">
             <VBox spacing="16" styleClass="settings-page">
@@ -34,7 +49,7 @@
                     <Label labelFor="$newEpcField" styleClass="help" text="New EPC (hexadecimal)"/>
                     <HBox spacing="8">
                         <TextField fx:id="newEpcField" styleClass="mono" HBox.hgrow="ALWAYS"/>
-                        <Button fx:id="writeEpcButton" onAction="#writeEpc" text="Write EPC">
+                        <Button onAction="#writeEpc" text="Write EPC">
                             <graphic><FontIcon iconLiteral="fas-pencil-alt"/></graphic>
                         </Button>
                     </HBox>

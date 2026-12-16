@@ -6,9 +6,12 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.scene.layout.Region;
 
 /** Helpers for dialogs. */
 final class Dialogs {
+    private static final double CONFIRM_WIDTH = 480;
+
     private Dialogs() {
     }
 
@@ -25,6 +28,8 @@ final class Dialogs {
         alert.setTitle(title);
         alert.setHeaderText(title);
         useStyleOf(owner, alert);
+        alert.getDialogPane().setPrefWidth(CONFIRM_WIDTH);
+        alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE); // or a long text is cut off
         return alert.showAndWait().filter(answer -> answer == go).isPresent();
     }
 
