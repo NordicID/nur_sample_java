@@ -41,9 +41,9 @@ public record ReaderSettings(int txLevel, int rfProfile, int antennaMask, int se
                 sleepTime);
     }
 
-    /** Writes the settings that are different from the earlier ones. */
-    public void write(NurApi api, ReaderSettings earlier) throws Exception {
-        int flags = changesFrom(earlier);
+    /** Writes the settings that are different from those of the reader. */
+    public void write(NurApi api) throws Exception {
+        int flags = changesFrom(read(api));
         if (flags != 0) {
             api.setModuleSetup(toSetup(), flags);
         }

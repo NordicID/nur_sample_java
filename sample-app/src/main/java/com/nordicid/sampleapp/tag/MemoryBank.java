@@ -17,6 +17,16 @@ public enum MemoryBank {
         this.number = number;
     }
 
+    /** @throws IllegalArgumentException if there is no bank with this number */
+    public static MemoryBank of(int number) {
+        for (MemoryBank bank : values()) {
+            if (bank.number == number) {
+                return bank;
+            }
+        }
+        throw new IllegalArgumentException("Unknown memory bank: " + number);
+    }
+
     /** The number of the bank in NurApi. */
     public int number() {
         return number;

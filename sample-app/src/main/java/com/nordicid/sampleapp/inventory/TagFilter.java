@@ -5,6 +5,7 @@ import com.nordicid.nurapi.NurInventoryExtendedFilter;
 import com.nordicid.sampleapp.tag.MemoryBank;
 
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -74,16 +75,8 @@ public record TagFilter(Mode mode, MemoryBank bank, int address, String mask) {
         filter.bank = bank.number();
         filter.address = address;
         filter.maskBitLength = mask.length() * BITS_PER_DIGIT;
-        filter.maskdata = toBytes(mask);
+        // Bytes need an even number of digits. The reader compares only the bits of the mask itself.
+        filter.maskdata = HexFormat.of().parseHex(mask.length() % 2 == 0 ? mask : mask + "0");
         return filter;
-    }
-
-    private static byte[] toBytes(String digits) {
-        byte[] bytes = new byte[(digits.length() + 1) / 2];
-        for (int i = 0; i < digits.length(); i++) {
-            int shift = i % 2 == 0 ? BITS_PER_DIGIT : 0;
-            bytes[i / 2] |= (byte) (Character.digit(digits.charAt(i), 16) << shift);
-        }
-        return bytes;
     }
 }

@@ -48,6 +48,7 @@ final class Nodes {
                 try {
                     return Integer.valueOf(text.trim());
                 } catch (NumberFormatException e) {
+                    spinner.getEditor().setText(toString(values.getValue())); // or the wrong text would stay
                     return values.getValue();
                 }
             }

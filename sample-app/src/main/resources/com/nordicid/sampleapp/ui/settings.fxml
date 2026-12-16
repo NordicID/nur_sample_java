@@ -123,13 +123,13 @@
             </tabs>
         </TabPane>
         <HBox alignment="CENTER_LEFT" spacing="8" styleClass="settings-actions">
-            <Button fx:id="applyButton" onAction="#apply" styleClass="primary" text="Apply to reader">
+            <Button onAction="#apply" styleClass="primary" text="Apply to reader">
                 <graphic><FontIcon iconLiteral="fas-save"/></graphic>
             </Button>
-            <Button fx:id="storeButton" onAction="#store" text="Store to flash">
+            <Button onAction="#store" text="Store to flash">
                 <graphic><FontIcon iconLiteral="fas-hdd"/></graphic>
             </Button>
-            <Button fx:id="resetButton" onAction="#resetToFactory" styleClass="outline-danger" text="Factory reset">
+            <Button onAction="#resetToFactory" styleClass="outline-danger" text="Factory reset">
                 <graphic><FontIcon iconLiteral="fas-undo"/></graphic>
             </Button>
             <Label fx:id="messageLabel" wrapText="true"/>

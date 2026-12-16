@@ -75,7 +75,7 @@ public final class InventoryModel {
             if (known == null) {
                 allFoundInMs = elapsed(now);
             }
-            tags.put(identity.epc(), known == null ? TagRecord.first(identity, tag, now) : known.seenAgain(tag, now));
+            tags.put(identity.epc(), known == null ? TagRecord.first(identity, tag, now) : known.seenAgain(identity, tag, now));
         }
         int readsSince = found.stream().mapToInt(NurTag::getUpdateCount).sum();
         reads += readsSince;

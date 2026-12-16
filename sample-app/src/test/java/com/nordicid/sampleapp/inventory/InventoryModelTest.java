@@ -35,6 +35,20 @@ class InventoryModelTest {
     }
 
     @Test
+    void addsAndKeepsTheTid() throws Exception {
+        String tid = "E28011B02000000000000001";
+        model.start(false, 0);
+        model.add(List.of(tag(EPC_A, -50)), 1, 0, 4, 100);
+        model.start(true, 1000);
+        model.add(List.of(tag(EPC_A + tid, -50)), 1, 0, 4, 1100);
+        model.add(List.of(tag(EPC_A, -50)), 1, 0, 4, 1200);
+
+        List<TagRecord> tags = model.snapshot(1200).tags();
+        assertEquals(1, tags.size());
+        assertEquals(tid, tags.get(0).tid());
+    }
+
+    @Test
     void calculatesTheSpeed() throws Exception {
         model.start(false, 0);
         for (int time = 100; time <= 4000; time += 100) {

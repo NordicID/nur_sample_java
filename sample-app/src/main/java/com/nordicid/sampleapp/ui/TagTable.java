@@ -1,6 +1,7 @@
 package com.nordicid.sampleapp.ui;
 
 import com.nordicid.sampleapp.inventory.TagRecord;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.ProgressBarTableCell;
@@ -26,7 +27,7 @@ final class TagTable {
         this.table = table;
         addColumn("EPC", 210, TagRecord::epc);
         dataColumn = addColumn("Data", 130, TagTable::dataOf);
-        addColumn("PC", 50, tag -> "%04X".formatted(tag.pc()));
+        addColumn("PC", 50, TagRecord::pc, "%04X"::formatted);
         addColumn("RSSI", 52, TagRecord::rssi);
         addColumn("Avg", 46, tag -> Math.round(tag.averageRssi()));
         addColumn("Min", 46, TagRecord::minRssi);
@@ -34,7 +35,7 @@ final class TagTable {
         addColumn("Signal", 80, tag -> tag.signal() / 100.0).setCellFactory(ProgressBarTableCell.forTableColumn());
         addColumn("Reads", 60, TagRecord::reads);
         addColumn("Antenna", 90, TagRecord::antenna);
-        addColumn("Last seen", 100, tag -> TIME.format(Instant.ofEpochMilli(tag.lastSeen())));
+        addColumn("Last seen", 100, TagRecord::lastSeen, time -> TIME.format(Instant.ofEpochMilli(time)));
     }
 
     /** The TID from FastID, and the memory that the reader is set to read. Usually only one of them is in use. */
@@ -48,6 +49,18 @@ final class TagTable {
         column.setCellValueFactory(cell -> cell.getValue().tagProperty().map(value));
         table.getColumns().add(column);
         return column;
+    }
+
+    /** Formats only the cells that are visible. Sorting would otherwise format every value many times. */
+    private <T> void addColumn(String title, double width, Function<TagRecord, T> value,
+                               Function<T, String> format) {
+        addColumn(title, width, value).setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : format.apply(item));
+            }
+        });
     }
 
     /** @param tags the tags in the order in which they were found */

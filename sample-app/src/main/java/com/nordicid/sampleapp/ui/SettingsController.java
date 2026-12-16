@@ -3,8 +3,8 @@ package com.nordicid.sampleapp.ui;
 import com.nordicid.nurapi.AntennaMapping;
 import com.nordicid.nurapi.Gen2XConfig;
 import com.nordicid.nurapi.NurApi;
-import com.nordicid.nurapi.NurIRConfig;
 import com.nordicid.nurapi.NurRespDevCaps;
+import com.nordicid.sampleapp.inventory.InventoryRead;
 import com.nordicid.sampleapp.inventory.InventoryService;
 import com.nordicid.sampleapp.inventory.ReaderSettings;
 import com.nordicid.sampleapp.inventory.ReaderSettings.RssiRange;
@@ -14,7 +14,6 @@ import com.nordicid.sampleapp.tag.MemoryBank;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -37,8 +36,6 @@ public class SettingsController {
     /** The reader accepts only this value, so that a program does not reset it by mistake. */
     private static final int FACTORY_RESET_CODE = 0x994F6B32;
     private static final int MAX_WORD_ADDRESS = 100_000;
-    /** The most words that the reader can read from each tag during the inventory. */
-    private static final int MAX_READ_WORDS = 32;
 
     @FXML
     private ToggleButton openButton;
@@ -97,12 +94,6 @@ public class SettingsController {
     @FXML
     private Gen2xController gen2xController;
     @FXML
-    private Button applyButton;
-    @FXML
-    private Button storeButton;
-    @FXML
-    private Button resetButton;
-    @FXML
     private Label messageLabel;
 
     /** The boxes of the antennas by the number of the antenna. */
@@ -110,16 +101,17 @@ public class SettingsController {
     private List<Tab> allPages;
     private ReaderSession session;
     private Runnable settingsChanged;
-    /** The settings of the connected reader, or null. */
+    /** The settings of the connected reader, or null until they have been read. */
     private Loaded loaded;
+    private boolean inventoryRunning;
 
     /** Everything that the pages show about the reader. What it does not have is null. */
     private record Loaded(NurRespDevCaps capabilities, AntennaMapping[] antennas, String region,
-                          ReaderSettings settings, NurIRConfig inventoryRead, Gen2XConfig gen2x) {
+                          ReaderSettings settings, InventoryRead inventoryRead, Gen2XConfig gen2x) {
         static Loaded from(NurApi api) throws Exception {
             NurRespDevCaps capabilities = api.getDeviceCaps();
             return new Loaded(capabilities, api.getAntennaMapping(), api.getRegionInfo().name,
-                    ReaderSettings.read(api), capabilities.hasInventoryRead() ? api.getIRConfig() : null,
+                    ReaderSettings.read(api), capabilities.hasInventoryRead() ? InventoryRead.read(api) : null,
                     capabilities.hasGen2X() ? api.getGen2XConfig() : null);
         }
 
@@ -149,7 +141,7 @@ public class SettingsController {
                 new Choice(NurApi.AUTOPER_FORCE_1000MS, "Always 1000 ms"));
         readBankBox.getItems().setAll(MemoryBank.values());
         setUpSpinner(readAddressSpinner, 0, MAX_WORD_ADDRESS, 1);
-        setUpSpinner(readCountSpinner, 1, MAX_READ_WORDS, 1);
+        setUpSpinner(readCountSpinner, 1, InventoryRead.MAX_WORDS, 1);
         for (Spinner<Integer> spinner : List.of(inventoryMinSpinner, inventoryMaxSpinner, readMinSpinner,
                 readMaxSpinner, writeMinSpinner, writeMaxSpinner)) {
             setUpSpinner(spinner, -128, 0, 1);
@@ -158,7 +150,11 @@ public class SettingsController {
             setUpSpinner(spinner, 0, 0xFFFF, 50);
         }
         filtersController.filtersProperty().addListener(property -> showSummary());
+        for (Node field : List.of(readBankBox, readAddressSpinner, readCountSpinner)) {
+            field.disableProperty().bind(readBox.selectedProperty().not());
+        }
         setShown(body, false);
+        enableBody();
     }
 
     /** @param changed is called when the settings of the reader have been replaced by others */
@@ -166,17 +162,27 @@ public class SettingsController {
         session = readerSession;
         settingsChanged = changed;
         filtersController.filtersProperty().addListener((property, before, now) -> service.setFilters(now));
-        service.addStatusListener(status -> Platform.runLater(() -> body.setDisable(status.running())));
+        service.addStatusListener(status -> Platform.runLater(() -> {
+            inventoryRunning = status.running();
+            enableBody();
+        }));
     }
 
-    /** Reads the settings from the reader. */
+    private void enableBody() {
+        body.setDisable(loaded == null || inventoryRunning);
+    }
+
+    /** Reads the settings from the reader. Until that is done, they cannot be changed. */
     void load() {
+        loaded = null;
+        enableBody();
         session.run(Loaded::from).whenComplete((result, failure) -> Platform.runLater(() -> {
             if (failure == null) {
                 loaded = result;
                 showLoaded();
+                enableBody();
             } else {
-                showMessage("Reading the settings failed: " + failure.getMessage(), true);
+                showMessage("Reading the settings failed: " + failure.getMessage() + ". Disconnect and connect again.", true);
             }
         }));
     }
@@ -236,13 +242,11 @@ public class SettingsController {
         Choice.select(selectedAntennaBox, loaded.settings().selectedAntenna());
     }
 
-    private void showInventoryRead(NurIRConfig config) {
-        readBox.setSelected(config.IsRunning);
-        // A reader that has never used this has no valid values yet.
-        boolean valid = config.irWordCount > 0;
-        readBankBox.setValue(valid ? MemoryBank.values()[config.irBank] : MemoryBank.TID);
-        readAddressSpinner.getValueFactory().setValue(valid ? config.irAddr : 0);
-        readCountSpinner.getValueFactory().setValue(valid ? config.irWordCount : 6);
+    private void showInventoryRead(InventoryRead config) {
+        readBox.setSelected(config.active());
+        readBankBox.setValue(config.bank());
+        readAddressSpinner.getValueFactory().setValue(config.address());
+        readCountSpinner.getValueFactory().setValue(config.words());
     }
 
     private void showSummary() {
@@ -272,17 +276,20 @@ public class SettingsController {
             showMessage(e.getMessage(), true);
             return;
         }
-        ReaderSettings earlier = loaded.settings();
         ReaderSettings settings = new ReaderSettings(powerBox.getValue().value(), profileBox.getValue().value(), mask,
                 selectedAntennaBox.getValue().value(), range(inventoryMinSpinner, inventoryMaxSpinner),
                 range(readMinSpinner, readMaxSpinner), range(writeMinSpinner, writeMaxSpinner),
                 readTimeoutSpinner.getValue(), writeTimeoutSpinner.getValue(), powerSaveBox.getValue().value(),
                 sleepSpinner.getValue());
-        NurIRConfig inventoryRead = loaded.inventoryRead() == null ? null : inventoryRead();
-        run("Settings applied. They last until the reader restarts.", api -> {
-            settings.write(api, earlier);
-            if (inventoryRead != null) {
-                api.setIRConfig(inventoryRead);
+        InventoryRead inventoryRead = loaded.inventoryRead() == null ? null : new InventoryRead(readBox.isSelected(),
+                loaded.inventoryRead().type(), readBankBox.getValue(), readAddressSpinner.getValue(),
+                readCountSpinner.getValue());
+        boolean writeInventoryRead = inventoryRead != null && !inventoryRead.equals(loaded.inventoryRead());
+        run("Settings applied. They last until the reader restarts.",
+                "The reader did not accept all settings. Check the values", api -> {
+            settings.write(api);
+            if (writeInventoryRead) {
+                inventoryRead.write(api);
             }
             if (gen2x != null) {
                 api.setGen2XConfig(gen2x);
@@ -305,21 +312,11 @@ public class SettingsController {
         return new RssiRange(min.getValue(), max.getValue());
     }
 
-    private NurIRConfig inventoryRead() {
-        NurIRConfig config = new NurIRConfig();
-        config.IsRunning = readBox.isSelected();
-        config.irType = NurApi.IRTYPE_EPCDATA;
-        config.irBank = readBankBox.getValue().number();
-        config.irAddr = readAddressSpinner.getValue();
-        config.irWordCount = readCountSpinner.getValue();
-        return config;
-    }
-
     @FXML
     private void store() {
         if (Dialogs.confirm(body, "Store to flash", "The settings that the reader uses now are stored in it, and"
                 + " replace the stored ones. The reader uses them also after a restart.", "Store")) {
-            run("Settings stored.", api -> {
+            run("Settings stored.", "Storing the settings failed. Try again", api -> {
                 api.storeSetup(NurApi.STORE_ALL);
                 return null;
             });
@@ -330,21 +327,22 @@ public class SettingsController {
     private void resetToFactory() {
         if (Dialogs.confirm(body, "Factory reset", "All settings of the reader get their default values, also the"
                 + " stored ones and those that this application does not show. This cannot be undone.", "Reset")) {
-            run("The reader has its default settings.", api -> {
+            run("The reader has its default settings.", "The factory reset failed. Try again", api -> {
                 api.factoryReset(FACTORY_RESET_CODE);
+                api.getModuleSetup(0); // NurApi keeps a copy of the settings, and this reads them again
                 return null;
             });
         }
     }
 
     /** Runs a command that changes the settings, and then shows what the reader uses. */
-    private void run(String success, Command<Void> command) {
+    private void run(String success, String problem, Command<Void> command) {
         showMessage(null, false);
         session.run(command).whenComplete((result, failure) -> Platform.runLater(() -> {
             if (failure == null) {
                 showMessage(success, false);
             } else {
-                showMessage("The reader did not accept the settings: " + failure.getMessage(), true);
+                showMessage(problem + ": " + failure.getMessage(), true);
             }
             settingsChanged.run();
         }));

@@ -23,15 +23,20 @@ public record TagRecord(String epc, String tid, String data, int pc, int rssi, d
                 tag.getScaledRssi(), tag.getUpdateCount(), tag.getPhysicalAntenna(), now, now);
     }
 
-    TagRecord seenAgain(NurTag tag, long now) {
+    /** Keeps the TID and the data that are known already, if the tag did not send them this time. */
+    TagRecord seenAgain(TagIdentity identity, NurTag tag, long now) {
         // NurApi counts the reads since the last result, but keeps only the signal strength of the last one.
         int readsSince = tag.getUpdateCount();
         int newReads = reads + readsSince;
         int newRssi = tag.getRssi();
-        return new TagRecord(epc, tid, dataOf(tag), pc, newRssi,
+        return new TagRecord(epc, newOr(tid, identity.tid()), newOr(data, dataOf(tag)), identity.pc(), newRssi,
                 averageRssi + (newRssi - averageRssi) * readsSince / newReads,
                 Math.min(minRssi, newRssi), Math.max(maxRssi, newRssi),
                 tag.getScaledRssi(), newReads, tag.getPhysicalAntenna(), firstSeen, now);
+    }
+
+    private static String newOr(String known, String received) {
+        return received.isEmpty() ? known : received;
     }
 
     private static String dataOf(NurTag tag) {

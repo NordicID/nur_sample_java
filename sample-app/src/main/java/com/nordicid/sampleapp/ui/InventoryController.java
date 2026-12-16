@@ -1,9 +1,9 @@
 package com.nordicid.sampleapp.ui;
 
 import com.nordicid.nurapi.NurApi;
-import com.nordicid.nurapi.NurSetup;
 import com.nordicid.sampleapp.inventory.InventoryModel;
 import com.nordicid.sampleapp.inventory.InventoryService;
+import com.nordicid.sampleapp.inventory.InventorySetup;
 import com.nordicid.sampleapp.inventory.InventorySnapshot;
 import com.nordicid.sampleapp.inventory.InventorySnapshot.Statistics;
 import com.nordicid.sampleapp.inventory.InventoryStatus;
@@ -93,8 +93,9 @@ public class InventoryController {
     private ReaderSession session;
     private InventoryModel model;
     private InventoryService service;
-    /** The boxes call their handler also when the program changes them. */
-    private boolean showingSetup;
+    /** The boxes show the values of the reader. */
+    private boolean setupShown;
+    private boolean inventoryRunning;
 
     @FXML
     private void initialize() {
@@ -153,7 +154,8 @@ public class InventoryController {
 
     private void show(InventoryStatus status) {
         showText(problemLabel, status.problem());
-        setupControls.setDisable(status.running());
+        inventoryRunning = status.running();
+        enableSetup();
         onceButton.setDisable(status.running());
         setShown(startButton, !status.running());
         setShown(stopButton, status.running());
@@ -202,35 +204,38 @@ public class InventoryController {
         return String.format(Locale.ROOT, "%.1f s", milliseconds / 1000.0);
     }
 
+    /** Until the values have been read, they cannot be changed. */
     private void readSetup() {
-        session.run(NurApi::getModuleSetup).thenAccept(setup -> Platform.runLater(() -> showSetup(setup)));
+        setupShown = false;
+        enableSetup();
+        session.run(InventorySetup::read).thenAccept(setup -> Platform.runLater(() -> showSetup(setup)));
     }
 
-    private void showSetup(NurSetup setup) {
-        showingSetup = true;
-        Choice.select(qBox, setup.inventoryQ);
-        Choice.select(sessionBox, setup.inventorySession);
-        Choice.select(roundsBox, setup.inventoryRounds);
-        Choice.select(targetBox, setup.inventoryTarget);
-        showingSetup = false;
+    private void showSetup(InventorySetup setup) {
+        Choice.select(qBox, setup.q());
+        Choice.select(sessionBox, setup.session());
+        Choice.select(roundsBox, setup.rounds());
+        Choice.select(targetBox, setup.target());
+        setupShown = true;
+        enableSetup();
+    }
+
+    private void enableSetup() {
+        setupControls.setDisable(!setupShown || inventoryRunning);
     }
 
     private void writeSetup() {
-        if (showingSetup) {
-            return; // the reader has these values already
+        if (!setupShown) {
+            return; // the program has changed the box, not the user
         }
-        NurSetup setup = new NurSetup();
-        setup.inventoryQ = qBox.getValue().value();
-        setup.inventorySession = sessionBox.getValue().value();
-        setup.inventoryRounds = roundsBox.getValue().value();
-        setup.inventoryTarget = targetBox.getValue().value();
-        session.run(api -> api.setModuleSetup(setup, NurApi.SETUP_INVQ | NurApi.SETUP_INVSESSION
-                | NurApi.SETUP_INVROUNDS | NurApi.SETUP_INVTARGET)).whenComplete((result, failure) ->
-                Platform.runLater(() -> {
-                    showText(problemLabel,
-                            failure == null ? null : "Changing the setting failed: " + failure.getMessage());
-                    readSetup();
-                }));
+        InventorySetup setup = new InventorySetup(qBox.getValue().value(), sessionBox.getValue().value(),
+                roundsBox.getValue().value(), targetBox.getValue().value());
+        session.run(api -> {
+            setup.write(api);
+            return null;
+        }).whenComplete((result, failure) -> Platform.runLater(() -> showText(problemLabel,
+                failure == null ? null : "Changing the setting failed: " + failure.getMessage())));
+        readSetup();
     }
 
     @FXML

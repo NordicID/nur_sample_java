@@ -8,7 +8,6 @@ import com.nordicid.nurapi.NurEventInventory;
 import com.nordicid.nurapi.NurInventoryExtended;
 import com.nordicid.nurapi.NurInventoryExtendedFilter;
 import com.nordicid.nurapi.NurRespInventory;
-import com.nordicid.nurapi.NurSetup;
 import com.nordicid.nurapi.NurTag;
 import com.nordicid.nurapi.NurTagStorage;
 import com.nordicid.sampleapp.reader.ReaderEvents;
@@ -27,9 +26,6 @@ import java.util.function.Consumer;
  * {@code volatile} belong to the worker thread of the {@link ReaderSession}.
  */
 public final class InventoryService {
-    private static final int INVENTORY_SETUP = NurApi.SETUP_INVQ | NurApi.SETUP_INVSESSION | NurApi.SETUP_INVROUNDS
-            | NurApi.SETUP_INVTARGET;
-
     private final ReaderSession session;
     private final InventoryModel model;
     private final List<Consumer<InventoryStatus>> listeners = new CopyOnWriteArrayList<>();
@@ -158,10 +154,9 @@ public final class InventoryService {
 
     /** A filtered inventory does not use the settings of the reader, so give it the same ones. */
     private static NurInventoryExtended filteredInventory(NurApi api) throws Exception {
-        NurSetup setup = api.getModuleSetup(INVENTORY_SETUP);
-        NurInventoryExtended parameters =
-                new NurInventoryExtended(setup.inventoryQ, setup.inventorySession, setup.inventoryRounds);
-        parameters.inventoryTarget = setup.inventoryTarget;
+        InventorySetup setup = InventorySetup.read(api);
+        NurInventoryExtended parameters = new NurInventoryExtended(setup.q(), setup.session(), setup.rounds());
+        parameters.inventoryTarget = setup.target();
         parameters.inventorySelState = NurApi.INVSELSTATE_SL; // only the tags that the filters have selected
         return parameters;
     }

@@ -47,6 +47,9 @@ public class Gen2xController {
     @FXML
     private TextField appIdField;
 
+    /** The configuration of the reader. */
+    private Gen2XConfig current;
+
     @FXML
     private void initialize() {
         modeBox.getItems().setAll(
@@ -87,6 +90,7 @@ public class Gen2xController {
     }
 
     void show(Gen2XConfig config) {
+        current = config;
         Choice.select(modeBox, config.inventoryMode);
         tagFocusBox.setSelected((config.flags & Gen2XConfig.TAG_FOCUS) != 0);
         fastIdBox.setSelected((config.flags & Gen2XConfig.FAST_ID) != 0);
@@ -104,7 +108,7 @@ public class Gen2xController {
         appIdField.setText(Integer.toHexString(config.scanIdAppId));
     }
 
-    /** @throws IllegalArgumentException if a value is not valid. The message is for the user. */
+    /** @throws IllegalArgumentException if a value that is shown is not valid. The message is for the user. */
     Gen2XConfig read() {
         Gen2XConfig config = new Gen2XConfig();
         config.flags = flag(tagFocusBox, Gen2XConfig.TAG_FOCUS)
@@ -114,14 +118,16 @@ public class Gen2xController {
                 | flag(protectedModeBox, Gen2XConfig.PROTECTED_MODE)
                 | flag(scanIdBox, Gen2XConfig.SCAN_ID);
         config.inventoryMode = modeBox.getValue().value();
-        config.protectedModePin = hexadecimal("PIN", pinField.getText());
+        config.protectedModePin = protectedModeBox.isSelected()
+                ? hexadecimal("PIN", pinField.getText()) : current.protectedModePin;
         config.scanCodeType = codeBox.getValue().value();
         config.scanCrType = collisionBox.getValue().value();
         config.scanProtectionType = protectionBox.getValue().value();
         config.scanIdType = idTypeBox.getValue().value();
         config.scanCrypto = cryptoBox.getValue().value();
         config.scanIdAppSize = appSizeBox.getValue().value();
-        config.scanIdAppId = hexadecimal("App ID", appIdField.getText());
+        config.scanIdAppId = scanIdBox.isSelected()
+                ? hexadecimal("App ID", appIdField.getText()) : current.scanIdAppId;
         return config;
     }
 
