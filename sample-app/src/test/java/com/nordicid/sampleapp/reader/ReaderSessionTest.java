@@ -42,7 +42,7 @@ class ReaderSessionTest {
 
         session.connect(address);
 
-        assertEquals(new ReaderStatus(State.CONNECTING, address, null), statuses.poll(5, TimeUnit.SECONDS));
+        assertEquals(new ReaderStatus(State.CONNECTING, address, null, null), statuses.poll(5, TimeUnit.SECONDS));
         ReaderStatus failed = statuses.poll(15, TimeUnit.SECONDS);
         assertNotNull(failed);
         assertEquals(State.DISCONNECTED, failed.state());

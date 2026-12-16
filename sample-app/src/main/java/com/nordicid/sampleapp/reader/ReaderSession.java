@@ -50,8 +50,7 @@ public final class ReaderSession implements AutoCloseable {
             address = newAddress;
             publish(State.CONNECTING, null);
             try {
-                api = open(newAddress);
-                publish(State.CONNECTED, null);
+                open(newAddress);
             } catch (Exception e) {
                 publish(State.DISCONNECTED, explainFailure(e));
             }
@@ -102,7 +101,7 @@ public final class ReaderSession implements AutoCloseable {
         });
     }
 
-    private NurApi open(ReaderAddress readerAddress) throws Exception {
+    private void open(ReaderAddress readerAddress) throws Exception {
         NurApiTransport transport = readerAddress.createTransport();
         NurApi newApi = new NurApi(transport);
         // Before connect(), or the first events are lost.
@@ -116,7 +115,9 @@ public final class ReaderSession implements AutoCloseable {
             // newApi.connect() would do this too, but it does not tell why the transport failed.
             transport.connect();
             newApi.connect();
-            return newApi;
+            ReaderDetails details = ReaderDetails.read(newApi);
+            api = newApi;
+            publish(new ReaderStatus(State.CONNECTED, address, details, null));
         } catch (Exception e) {
             newApi.dispose();
             throw e;
@@ -159,7 +160,10 @@ public final class ReaderSession implements AutoCloseable {
     }
 
     private void publish(State state, String problem) {
-        ReaderStatus status = new ReaderStatus(state, address, problem);
+        publish(new ReaderStatus(state, address, null, problem));
+    }
+
+    private void publish(ReaderStatus status) {
         listeners.forEach(listener -> listener.accept(status));
     }
 
