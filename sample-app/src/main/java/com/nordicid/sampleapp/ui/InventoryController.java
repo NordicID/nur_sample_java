@@ -7,7 +7,6 @@ import com.nordicid.sampleapp.inventory.InventorySetup;
 import com.nordicid.sampleapp.inventory.InventorySnapshot;
 import com.nordicid.sampleapp.inventory.InventorySnapshot.Statistics;
 import com.nordicid.sampleapp.inventory.InventoryStatus;
-import com.nordicid.sampleapp.inventory.TagRecord;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
 import javafx.animation.Animation;

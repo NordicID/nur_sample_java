@@ -182,7 +182,8 @@ public class SettingsController {
                 showLoaded();
                 enableBody();
             } else {
-                showMessage("Reading the settings failed: " + failure.getMessage() + ". Disconnect and connect again.", true);
+                showMessage("Reading the settings failed: " + failure.getMessage()
+                        + ". Disconnect and connect again.", true);
             }
         }));
     }

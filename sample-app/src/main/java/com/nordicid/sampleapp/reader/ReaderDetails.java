@@ -4,7 +4,6 @@ import com.nordicid.nurapi.ACC_SENSOR_SOURCE;
 import com.nordicid.nurapi.AccBattery;
 import com.nordicid.nurapi.AccConfig;
 import com.nordicid.nurapi.AccessoryExtension;
-import com.nordicid.nurapi.AntennaMapping;
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurRespDevCaps;
 import com.nordicid.nurapi.NurRespReaderInfo;
