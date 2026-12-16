@@ -1,6 +1,7 @@
 package com.nordicid.sampleapp.ui;
 
 import com.nordicid.nurapi.AntennaMapping;
+import com.nordicid.nurapi.Gen2XConfig;
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurIRConfig;
 import com.nordicid.nurapi.NurRespDevCaps;
@@ -92,6 +93,10 @@ public class SettingsController {
     @FXML
     private Spinner<Integer> sleepSpinner;
     @FXML
+    private Tab gen2xPage;
+    @FXML
+    private Gen2xController gen2xController;
+    @FXML
     private Button applyButton;
     @FXML
     private Button storeButton;
@@ -108,13 +113,14 @@ public class SettingsController {
     /** The settings of the connected reader, or null. */
     private Loaded loaded;
 
-    /** Everything that the pages show about the reader. */
+    /** Everything that the pages show about the reader. What it does not have is null. */
     private record Loaded(NurRespDevCaps capabilities, AntennaMapping[] antennas, String region,
-                          ReaderSettings settings, NurIRConfig inventoryRead) {
+                          ReaderSettings settings, NurIRConfig inventoryRead, Gen2XConfig gen2x) {
         static Loaded from(NurApi api) throws Exception {
             NurRespDevCaps capabilities = api.getDeviceCaps();
             return new Loaded(capabilities, api.getAntennaMapping(), api.getRegionInfo().name,
-                    ReaderSettings.read(api), capabilities.hasInventoryRead() ? api.getIRConfig() : null);
+                    ReaderSettings.read(api), capabilities.hasInventoryRead() ? api.getIRConfig() : null,
+                    capabilities.hasGen2X() ? api.getGen2XConfig() : null);
         }
 
         /** The level is not the power but how much less than full power it is. */
@@ -189,6 +195,11 @@ public class SettingsController {
         } else {
             showInventoryRead(loaded.inventoryRead());
         }
+        if (loaded.gen2x() == null) {
+            pages.getTabs().remove(gen2xPage);
+        } else {
+            gen2xController.show(loaded.gen2x());
+        }
 
         powerBox.getItems().setAll(IntStream.range(0, capabilities.txSteps)
                 .mapToObj(level -> new Choice(level, loaded.powerInDbm(level) + " dBm")).toList());
@@ -254,6 +265,13 @@ public class SettingsController {
             showMessage("Select at least one antenna.", true);
             return;
         }
+        Gen2XConfig gen2x;
+        try {
+            gen2x = loaded.gen2x() == null ? null : gen2xController.read();
+        } catch (IllegalArgumentException e) {
+            showMessage(e.getMessage(), true);
+            return;
+        }
         ReaderSettings earlier = loaded.settings();
         ReaderSettings settings = new ReaderSettings(powerBox.getValue().value(), profileBox.getValue().value(), mask,
                 selectedAntennaBox.getValue().value(), range(inventoryMinSpinner, inventoryMaxSpinner),
@@ -265,6 +283,9 @@ public class SettingsController {
             settings.write(api, earlier);
             if (inventoryRead != null) {
                 api.setIRConfig(inventoryRead);
+            }
+            if (gen2x != null) {
+                api.setGen2XConfig(gen2x);
             }
             return null;
         });

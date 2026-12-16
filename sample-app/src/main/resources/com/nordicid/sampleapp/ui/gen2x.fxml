@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="12" styleClass="settings-page" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.nordicid.sampleapp.ui.Gen2xController">
+    <FlowPane hgap="16" rowValignment="BOTTOM" vgap="12">
+        <VBox spacing="4">
+            <Label labelFor="$modeBox" styleClass="help" text="Tags that answer"/>
+            <ComboBox fx:id="modeBox" prefWidth="190"/>
+        </VBox>
+        <CheckBox fx:id="tagFocusBox" text="TagFocus"/>
+        <CheckBox fx:id="fastIdBox" text="FastID"/>
+        <CheckBox fx:id="powerBoostBox" text="Power boost"/>
+        <CheckBox fx:id="crcBox" text="Accept CRC5 and CRC5+"/>
+        <CheckBox fx:id="protectedModeBox" text="Protected mode"/>
+        <VBox fx:id="pinPane" spacing="4">
+            <Label labelFor="$pinField" styleClass="help" text="PIN (hexadecimal)"/>
+            <PasswordField fx:id="pinField" prefWidth="120"/>
+        </VBox>
+        <CheckBox fx:id="scanIdBox" text="ScanID"/>
+    </FlowPane>
+    <FlowPane fx:id="scanIdPane" hgap="12" vgap="12">
+        <VBox spacing="4">
+            <Label labelFor="$codeBox" styleClass="help" text="Code"/>
+            <ComboBox fx:id="codeBox" prefWidth="130"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$collisionBox" styleClass="help" text="Collision resolution"/>
+            <ComboBox fx:id="collisionBox" prefWidth="130"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$protectionBox" styleClass="help" text="Protection"/>
+            <ComboBox fx:id="protectionBox" prefWidth="130"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$idTypeBox" styleClass="help" text="ID in the answer"/>
+            <ComboBox fx:id="idTypeBox" prefWidth="150"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$cryptoBox" styleClass="help" text="Tags"/>
+            <ComboBox fx:id="cryptoBox" prefWidth="130"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$appSizeBox" styleClass="help" text="App ID size"/>
+            <ComboBox fx:id="appSizeBox" prefWidth="130"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label labelFor="$appIdField" styleClass="help" text="App ID (hexadecimal)"/>
+            <TextField fx:id="appIdField" prefWidth="120" styleClass="mono"/>
+        </VBox>
+    </FlowPane>
+    <Label styleClass="help" wrapText="true"
+           text="TagFocus finds tags that have not answered yet. Use it with session 1. FastID adds the TID to the result. These need tags that support Gen2X or FastID."/>
+</VBox>

@@ -117,6 +117,9 @@
                         </VBox>
                     </FlowPane>
                 </Tab>
+                <Tab fx:id="gen2xPage" text="Gen2X">
+                    <fx:include fx:id="gen2x" source="gen2x.fxml"/>
+                </Tab>
             </tabs>
         </TabPane>
         <HBox alignment="CENTER_LEFT" spacing="8" styleClass="settings-actions">
