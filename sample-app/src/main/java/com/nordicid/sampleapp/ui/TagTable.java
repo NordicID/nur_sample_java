@@ -25,7 +25,7 @@ final class TagTable {
     TagTable(TableView<TagRow> table) {
         this.table = table;
         addColumn("EPC", 210, TagRecord::epc);
-        dataColumn = addColumn("Data", 130, TagRecord::data);
+        dataColumn = addColumn("Data", 130, TagTable::dataOf);
         addColumn("PC", 50, tag -> "%04X".formatted(tag.pc()));
         addColumn("RSSI", 52, TagRecord::rssi);
         addColumn("Avg", 46, tag -> Math.round(tag.averageRssi()));
@@ -35,6 +35,11 @@ final class TagTable {
         addColumn("Reads", 60, TagRecord::reads);
         addColumn("Antenna", 90, TagRecord::antenna);
         addColumn("Last seen", 100, tag -> TIME.format(Instant.ofEpochMilli(tag.lastSeen())));
+    }
+
+    /** The TID from FastID, and the memory that the reader is set to read. Usually only one of them is in use. */
+    private static String dataOf(TagRecord tag) {
+        return (tag.tid() + " " + tag.data()).trim();
     }
 
     private <T> TableColumn<TagRow, T> addColumn(String title, double width, Function<TagRecord, T> value) {
@@ -51,7 +56,7 @@ final class TagTable {
             rows.clear();
             table.getItems().clear();
         }
-        dataColumn.setVisible(tags.stream().anyMatch(tag -> !tag.data().isEmpty()));
+        dataColumn.setVisible(tags.stream().anyMatch(tag -> !dataOf(tag).isEmpty()));
         for (int i = 0; i < rows.size(); i++) {
             rows.get(i).tagProperty().set(tags.get(i));
         }

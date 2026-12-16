@@ -17,7 +17,7 @@ class InventoryModelTest {
 
     @Test
     void combinesTheReadsOfATag() throws Exception {
-        model.start(1000);
+        model.start(false, 1000);
         model.add(List.of(tag(EPC_A, -50)), 1, 0, 4, 1100);
         model.add(List.of(tag(EPC_A, -56), tag(EPC_B, -70)), 1, 0, 4, 1200);
         model.add(List.of(tag(EPC_A, -44)), 1, 0, 4, 1300);
@@ -36,7 +36,7 @@ class InventoryModelTest {
 
     @Test
     void calculatesTheSpeed() throws Exception {
-        model.start(0);
+        model.start(false, 0);
         for (int time = 100; time <= 4000; time += 100) {
             model.add(List.of(tag(EPC_A, -50), tag(EPC_B, -50)), 1, 0, 4, time);
         }
@@ -54,10 +54,10 @@ class InventoryModelTest {
 
     @Test
     void countsOnlyTheTimeWhenRunning() throws Exception {
-        model.start(1000);
+        model.start(false, 1000);
         model.add(List.of(tag(EPC_A, -50)), 1, 0, 4, 1200);
         model.stop(2000);
-        model.start(10000);
+        model.start(false, 10000);
         model.add(List.of(tag(EPC_A, -50), tag(EPC_B, -50)), 2, 3, 5, 10500);
         model.stop(11000);
 
@@ -73,7 +73,7 @@ class InventoryModelTest {
 
     @Test
     void clearStartsAgainFromZero() throws Exception {
-        model.start(0);
+        model.start(false, 0);
         model.add(List.of(tag(EPC_A, -50)), 1, 1, 4, 500);
         model.clear(1000);
 

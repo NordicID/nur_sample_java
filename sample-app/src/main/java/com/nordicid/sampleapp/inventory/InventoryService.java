@@ -1,6 +1,7 @@
 package com.nordicid.sampleapp.inventory;
 
 import com.nordicid.nurapi.AccessoryExtension;
+import com.nordicid.nurapi.Gen2XConfig;
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurEventIOChange;
 import com.nordicid.nurapi.NurEventInventory;
@@ -83,9 +84,10 @@ public final class InventoryService {
                 return null;
             }
             api.clearIdBuffer(); // forget the tags of earlier inventories
+            boolean fastId = usesFastId(api);
             long now = System.currentTimeMillis();
             model.clear(now);
-            model.start(now);
+            model.start(fastId, now);
             running = true;
             filtered = !filters.isEmpty();
             streamApi = api; // before the command, because the first event can come before it returns
@@ -127,7 +129,7 @@ public final class InventoryService {
                 return null;
             }
             api.clearIdBuffer();
-            model.start(System.currentTimeMillis());
+            model.start(usesFastId(api), System.currentTimeMillis());
             try {
                 NurInventoryExtendedFilter[] nurFilters = TagFilter.toNurFilters(filters);
                 NurRespInventory result = nurFilters.length == 0 ? api.inventory()
@@ -148,6 +150,10 @@ public final class InventoryService {
                     new InventoryStatus(false, failure + ": " + e.getMessage())));
             return null;
         });
+    }
+
+    private static boolean usesFastId(NurApi api) throws Exception {
+        return api.getDeviceCaps().hasGen2X() && (api.getGen2XConfig().flags & Gen2XConfig.FAST_ID) != 0;
     }
 
     /** A filtered inventory does not use the settings of the reader, so give it the same ones. */

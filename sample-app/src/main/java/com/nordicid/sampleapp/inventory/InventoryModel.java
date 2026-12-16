@@ -33,6 +33,7 @@ public final class InventoryModel {
     private double topTagsPerSecond;
     private long allFoundInMs;
 
+    private boolean fastId;
     private boolean running;
     private long startedAt;
     /** The running time before {@link #startedAt}. */
@@ -53,7 +54,9 @@ public final class InventoryModel {
         startedAt = now;
     }
 
-    synchronized void start(long now) {
+    /** @param withFastId whether the reader uses FastID, see {@link TagIdentity} */
+    synchronized void start(boolean withFastId, long now) {
+        fastId = withFastId;
         running = true;
         startedAt = now;
     }
@@ -67,12 +70,12 @@ public final class InventoryModel {
     /** Adds one result of the reader. */
     synchronized void add(List<NurTag> found, int roundsDone, int collisionCount, int usedQ, long now) {
         for (NurTag tag : found) {
-            String epc = tag.getEpcString();
-            TagRecord known = tags.get(epc);
+            TagIdentity identity = TagIdentity.of(tag, fastId);
+            TagRecord known = tags.get(identity.epc());
             if (known == null) {
                 allFoundInMs = elapsed(now);
             }
-            tags.put(epc, known == null ? TagRecord.first(tag, now) : known.seenAgain(tag, now));
+            tags.put(identity.epc(), known == null ? TagRecord.first(identity, tag, now) : known.seenAgain(tag, now));
         }
         int readsSince = found.stream().mapToInt(NurTag::getUpdateCount).sum();
         reads += readsSince;
