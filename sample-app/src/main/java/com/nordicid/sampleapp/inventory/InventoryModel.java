@@ -54,6 +54,11 @@ public final class InventoryModel {
         startedAt = now;
     }
 
+    /** Forgets one tag, for example because it has got another EPC. */
+    public synchronized void remove(String epc) {
+        tags.remove(epc);
+    }
+
     /** @param withFastId whether the reader uses FastID, see {@link TagIdentity} */
     synchronized void start(boolean withFastId, long now) {
         fastId = withFastId;

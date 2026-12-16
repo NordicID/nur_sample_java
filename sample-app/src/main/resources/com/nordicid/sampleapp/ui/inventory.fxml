@@ -56,6 +56,9 @@
         <HBox alignment="CENTER_LEFT" spacing="16">
             <Label fx:id="summaryLabel" styleClass="help"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="inspectButton" onAction="#inspectSelected" styleClass="small" text="Inspect tag">
+                <graphic><FontIcon iconLiteral="fas-search"/></graphic>
+            </Button>
             <ToggleButton fx:id="chartButton" onAction="#showChart" styleClass="button, small" text="Show chart"/>
         </HBox>
         <LineChart fx:id="chart" animated="false" createSymbols="false" legendVisible="false" minHeight="170"

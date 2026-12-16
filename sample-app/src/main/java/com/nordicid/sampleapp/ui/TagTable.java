@@ -3,14 +3,17 @@ package com.nordicid.sampleapp.ui;
 import com.nordicid.sampleapp.inventory.TagRecord;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.ProgressBarTableCell;
+import javafx.scene.input.KeyCode;
 
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Shows the tags of the inventory in a table, and keeps its selection, order and scroll position. */
@@ -23,8 +26,23 @@ final class TagTable {
     /** The rows in the order in which the tags were found. The user can sort the table differently. */
     private final List<TagRow> rows = new ArrayList<>();
 
-    TagTable(TableView<TagRow> table) {
+    /** @param open is called with the tag that the user wants to inspect */
+    TagTable(TableView<TagRow> table, Consumer<TagRecord> open) {
         this.table = table;
+        table.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER && selectedTag() != null) {
+                open.accept(selectedTag());
+            }
+        });
+        table.setRowFactory(view -> {
+            TableRow<TagRow> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !row.isEmpty()) {
+                    open.accept(row.getItem().tagProperty().get());
+                }
+            });
+            return row;
+        });
         addColumn("EPC", 210, TagRecord::epc);
         dataColumn = addColumn("Data", 130, TagTable::dataOf);
         addColumn("PC", 50, TagRecord::pc, "%04X"::formatted);
@@ -35,7 +53,17 @@ final class TagTable {
         addColumn("Signal", 80, tag -> tag.signal() / 100.0).setCellFactory(ProgressBarTableCell.forTableColumn());
         addColumn("Reads", 60, TagRecord::reads);
         addColumn("Antenna", 90, TagRecord::antenna);
-        addColumn("Last seen", 100, TagRecord::lastSeen, time -> TIME.format(Instant.ofEpochMilli(time)));
+        addColumn("Last seen", 100, TagRecord::lastSeen, TagTable::formatTime);
+    }
+
+    static String formatTime(long milliseconds) {
+        return TIME.format(Instant.ofEpochMilli(milliseconds));
+    }
+
+    /** The selected tag, or null. */
+    TagRecord selectedTag() {
+        TagRow row = table.getSelectionModel().getSelectedItem();
+        return row == null ? null : row.tagProperty().get();
     }
 
     /** The TID from FastID, and the memory that the reader is set to read. Usually only one of them is in use. */

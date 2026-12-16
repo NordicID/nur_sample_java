@@ -89,6 +89,11 @@
     -fx-font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
 }
 
+.tag-epc {
+    -fx-font-size: 16px;
+    -fx-text-fill: -brady-navy;
+}
+
 /* Header and status bar */
 
 .header {
@@ -449,6 +454,23 @@
     -fx-border-insets: 0, -2;
     -fx-border-radius: 3, 5;
     -fx-border-width: 1, 2;
+}
+
+/* The memory editor */
+
+.memory {
+    -fx-background: -surface;
+}
+
+.word {
+    -fx-alignment: center;
+    -fx-padding: 4 2;
+    -fx-pref-width: 56;
+}
+
+.word.changed {
+    -fx-background-color: -warning-soft-bg;
+    -fx-border-color: -warning-soft-fg;
 }
 
 /* Badges */

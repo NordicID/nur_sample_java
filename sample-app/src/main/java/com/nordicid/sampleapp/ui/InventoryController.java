@@ -7,6 +7,7 @@ import com.nordicid.sampleapp.inventory.InventorySetup;
 import com.nordicid.sampleapp.inventory.InventorySnapshot;
 import com.nordicid.sampleapp.inventory.InventorySnapshot.Statistics;
 import com.nordicid.sampleapp.inventory.InventoryStatus;
+import com.nordicid.sampleapp.inventory.TagRecord;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
 import javafx.animation.Animation;
@@ -62,6 +63,8 @@ public class InventoryController {
     @FXML
     private Button stopButton;
     @FXML
+    private Button inspectButton;
+    @FXML
     private Label problemLabel;
     @FXML
     private Label summaryLabel;
@@ -99,7 +102,8 @@ public class InventoryController {
     @FXML
     private void initialize() {
         refreshTimer.setCycleCount(Animation.INDEFINITE);
-        tagTable = new TagTable(table);
+        tagTable = new TagTable(table, this::inspect);
+        inspectButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
         qBox.getItems().setAll(numbers(15));
         sessionBox.getItems().setAll(List.of(new Choice(0, "0"), new Choice(1, "1"), new Choice(2, "2"),
@@ -256,6 +260,17 @@ public class InventoryController {
     private void clear() {
         model.clear(System.currentTimeMillis());
         speedSeries.getData().clear();
+        refresh();
+    }
+
+    @FXML
+    private void inspectSelected() {
+        inspect(tagTable.selectedTag());
+    }
+
+    private void inspect(TagRecord tag) {
+        service.stop(); // the commands for the tag would have to share the radio with the inventory
+        TagController.open(table, session, tag, model::remove);
         refresh();
     }
 

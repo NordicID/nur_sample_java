@@ -5,8 +5,9 @@ import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 
-/** Questions to the user. */
+/** Helpers for dialogs. */
 final class Dialogs {
     private Dialogs() {
     }
@@ -21,16 +22,19 @@ final class Dialogs {
     static boolean confirm(Node owner, String title, String text, String action) {
         ButtonType go = new ButtonType(action, ButtonData.OK_DONE);
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, go, ButtonType.CANCEL);
-        alert.initOwner(owner.getScene().getWindow());
         alert.setTitle(title);
         alert.setHeaderText(title);
-
-        // A dialog is a window of its own, so it needs the styles and the theme of the main window.
-        Parent root = owner.getScene().getRoot();
-        alert.getDialogPane().getStylesheets().setAll(root.getStylesheets());
-        if (root.getStyleClass().contains(MainController.DARK_THEME)) {
-            alert.getDialogPane().getStyleClass().add(MainController.DARK_THEME);
-        }
+        useStyleOf(owner, alert);
         return alert.showAndWait().filter(answer -> answer == go).isPresent();
+    }
+
+    /** A dialog is a window of its own, so it needs the styles and the theme of the main window. */
+    static void useStyleOf(Node owner, Dialog<?> dialog) {
+        dialog.initOwner(owner.getScene().getWindow());
+        Parent root = owner.getScene().getRoot();
+        dialog.getDialogPane().getStylesheets().setAll(root.getStylesheets());
+        if (root.getStyleClass().contains(MainController.DARK_THEME)) {
+            dialog.getDialogPane().getStyleClass().add(MainController.DARK_THEME);
+        }
     }
 }
