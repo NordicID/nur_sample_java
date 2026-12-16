@@ -9,7 +9,7 @@ package com.nordicid.sampleapp.reader;
  * @param problem why there is no connection, in words for the user, or null if nothing is wrong
  */
 public record ReaderStatus(State state, ReaderAddress address, ReaderDetails details, String problem) {
-    public enum State { DISCONNECTED, CONNECTING, CONNECTED }
+    public enum State { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING }
 
     /** The status before anything has been connected. */
     public static final ReaderStatus NOT_CONNECTED = new ReaderStatus(State.DISCONNECTED, null, null, null);

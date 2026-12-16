@@ -13,6 +13,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
@@ -32,6 +33,8 @@ public class SidebarController {
     private VBox connectPane;
     @FXML
     private TextField addressField;
+    @FXML
+    private CheckBox reconnectBox;
     @FXML
     private Button disconnectButton;
     @FXML
@@ -62,13 +65,14 @@ public class SidebarController {
             case DISCONNECTED -> "Disconnected";
             case CONNECTING -> "Connecting to " + status.address() + "…";
             case CONNECTED -> "Connected to " + status.address();
+            case RECONNECTING -> "Reconnecting to " + status.address() + "…";
         });
         showProblem(status.problem());
 
         boolean disconnected = status.state() == State.DISCONNECTED;
         setShown(connectPane, disconnected);
         setShown(foundCard, disconnected);
-        setShown(disconnectButton, status.isConnected());
+        setShown(disconnectButton, status.isConnected() || status.state() == State.RECONNECTING);
         setShown(readerCard, status.isConnected());
         setShown(accessoriesCard, status.isConnected());
         if (status.isConnected()) {
@@ -122,6 +126,11 @@ public class SidebarController {
     @FXML
     private void disconnect() {
         session.disconnect();
+    }
+
+    @FXML
+    private void setAutoReconnect() {
+        session.setAutoReconnect(reconnectBox.isSelected());
     }
 
     /** Starts one search for each kind of connection, and shows the readers of each one when it ends. */

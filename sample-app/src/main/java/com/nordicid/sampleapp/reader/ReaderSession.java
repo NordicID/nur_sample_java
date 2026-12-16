@@ -7,6 +7,7 @@ import com.nordicid.sampleapp.reader.ReaderStatus.State;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -24,15 +25,21 @@ import java.util.function.Consumer;
 public final class ReaderSession implements AutoCloseable {
     /** A network reader can close a connection that is not used for a minute. */
     private static final int PING_INTERVAL_S = 10;
+    private static final int MAX_RECONNECT_DELAY_S = 30;
+    private static final String CONNECTION_LOST = "The connection to the reader was lost.";
 
     private final ScheduledThreadPoolExecutor worker = new ScheduledThreadPoolExecutor(1,
             task -> new Thread(task, "reader"),
             new ThreadPoolExecutor.DiscardPolicy()); // events can still come while the session closes
     private final List<Consumer<ReaderStatus>> listeners = new CopyOnWriteArrayList<>();
 
+    private volatile boolean autoReconnect = true;
+
     /** The connected reader, or null. */
     private NurApi api;
     private ReaderAddress address;
+    /** The next attempt to connect again, or null. */
+    private ScheduledFuture<?> reconnect;
 
     public ReaderSession() {
         worker.scheduleWithFixedDelay(this::checkConnection, PING_INTERVAL_S, PING_INTERVAL_S, TimeUnit.SECONDS);
@@ -41,6 +48,11 @@ public final class ReaderSession implements AutoCloseable {
     /** Adds a listener for the connection. It is called on the worker thread, so it must return quickly. */
     public void addStatusListener(Consumer<ReaderStatus> listener) {
         listeners.add(listener);
+    }
+
+    /** Selects if a lost connection is opened again. */
+    public void setAutoReconnect(boolean enabled) {
+        autoReconnect = enabled;
     }
 
     /** Connects to a reader. If another one is connected, that connection is closed first. */
@@ -124,7 +136,12 @@ public final class ReaderSession implements AutoCloseable {
         }
     }
 
+    /** Closes the connection, and gives up opening a lost one again. */
     private void closeReader() {
+        if (reconnect != null) {
+            reconnect.cancel(false);
+            reconnect = null;
+        }
         if (api == null) {
             return;
         }
@@ -156,7 +173,23 @@ public final class ReaderSession implements AutoCloseable {
             return;
         }
         closeReader();
-        publish(State.DISCONNECTED, "The connection to the reader was lost.");
+        reconnectAfter(1);
+    }
+
+    /** Waits longer after each attempt, so that a reader that is switched off does not cause constant traffic. */
+    private void reconnectAfter(int delaySeconds) {
+        if (!autoReconnect) {
+            publish(State.DISCONNECTED, CONNECTION_LOST);
+            return;
+        }
+        publish(State.RECONNECTING, CONNECTION_LOST);
+        reconnect = worker.schedule(() -> {
+            try {
+                open(address);
+            } catch (Exception e) {
+                reconnectAfter(Math.min(2 * delaySeconds, MAX_RECONNECT_DELAY_S));
+            }
+        }, delaySeconds, TimeUnit.SECONDS);
     }
 
     private void publish(State state, String problem) {
