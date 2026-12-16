@@ -23,7 +23,7 @@
     </top>
 
     <left>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="300" styleClass="sidebar">
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="300" styleClass="edge-to-edge, sidebar">
             <VBox styleClass="sidebar-content">
                 <VBox styleClass="card">
                     <Label maxWidth="Infinity" styleClass="card-header" text="Connection"/>

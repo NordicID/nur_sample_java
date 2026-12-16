@@ -1,6 +1,6 @@
 /*
- * The Brady look of the application. All colours are defined here once for each theme.
- * The style class "dark" on the root changes the theme.
+ * The Brady look of the application. The colours that change with the theme are defined first, and the style
+ * class "dark" on the root selects the dark ones. The header is dark in both themes, so its white is fixed.
  */
 
 .root {
@@ -41,7 +41,6 @@
     -fx-text-base-color: -fg-primary;
     -fx-text-background-color: -fg-primary;
 
-    -fx-background-color: -page-bg;
     -fx-font-family: "Segoe UI", "Helvetica Neue", "Noto Sans", sans-serif;
     -fx-font-size: 13px;
 }
@@ -76,10 +75,6 @@
 }
 
 /* Text */
-
-.label {
-    -fx-text-fill: -fg-primary;
-}
 
 .help {
     -fx-text-fill: -fg-secondary;
@@ -141,14 +136,8 @@
 /* Sidebar */
 
 .sidebar {
-    -fx-background-color: -surface;
-    -fx-background-insets: 0;
+    -fx-background: -surface;
     -fx-border-color: transparent -border-subtle transparent transparent;
-    -fx-padding: 0;
-}
-
-.sidebar > .viewport {
-    -fx-background-color: transparent;
 }
 
 .sidebar-content {
@@ -161,7 +150,8 @@
 .card {
     -fx-background-color: -surface;
     -fx-background-radius: 8;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 4, 0, 0, 1);
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 8;
 }
 
 /* The navy stripe on the left edge is the first background, and the others cover the rest of it. */
