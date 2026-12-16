@@ -27,6 +27,9 @@
         <Tab text="Identity">
             <VBox spacing="16" styleClass="settings-page">
                 <GridPane fx:id="identityGrid" hgap="16" vgap="6"/>
+                <Button fx:id="tryAgainButton" onAction="#readIdentity" text="Try again">
+                    <graphic><FontIcon iconLiteral="fas-sync-alt"/></graphic>
+                </Button>
                 <VBox spacing="4">
                     <Label labelFor="$newEpcField" styleClass="help" text="New EPC (hexadecimal)"/>
                     <HBox spacing="8">

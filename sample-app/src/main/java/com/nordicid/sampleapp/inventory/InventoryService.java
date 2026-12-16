@@ -31,6 +31,7 @@ public final class InventoryService {
     private final List<Consumer<InventoryStatus>> listeners = new CopyOnWriteArrayList<>();
 
     private volatile List<TagFilter> filters = List.of();
+    private volatile boolean triggerEnabled = true;
     /** The reader of the running stream. The events need it, and come on another thread. */
     private volatile NurApi streamApi;
     private boolean running;
@@ -71,6 +72,11 @@ public final class InventoryService {
     /** Sets the filters for the next inventory. With an empty list, all tags are read. */
     public void setFilters(List<TagFilter> newFilters) {
         filters = List.copyOf(newFilters);
+    }
+
+    /** Selects if the trigger of a handheld reader runs the inventory. */
+    public void setTriggerEnabled(boolean enabled) {
+        triggerEnabled = enabled;
     }
 
     /** Forgets the earlier tags and reads tags until {@link #stop}. Does nothing if that is already going on. */
@@ -192,7 +198,7 @@ public final class InventoryService {
 
     /** The trigger of a handheld reader runs the inventory for as long as it is pressed. */
     private void handleTrigger(NurEventIOChange event) {
-        if (event.source == AccessoryExtension.TRIGGER_SOURCE) {
+        if (triggerEnabled && event.source == AccessoryExtension.TRIGGER_SOURCE) {
             if (event.direction == 1) {
                 start();
             } else {

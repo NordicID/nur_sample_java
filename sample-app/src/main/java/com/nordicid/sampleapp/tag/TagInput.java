@@ -1,11 +1,12 @@
 package com.nordicid.sampleapp.tag;
 
+import com.nordicid.nurapi.NurApi;
+
 import java.util.HexFormat;
 
 /** Reads values that a user types. The messages of the exceptions are for the user. */
 public final class TagInput {
-    /** The length field of the PC has 5 bits, and counts words of 2 bytes. */
-    private static final int MAX_EPC_WORDS = 31;
+    private static final int MAX_EPC_WORDS = NurApi.MAX_EPC_LENGTH / 2;
     private static final int DIGITS_PER_WORD = 4;
 
     private TagInput() {

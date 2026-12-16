@@ -5,8 +5,9 @@ import com.nordicid.sampleapp.inventory.TagRecord;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.tag.MemoryBank;
 import com.nordicid.sampleapp.tag.TagAccess;
+import com.nordicid.sampleapp.tag.TagException;
+import com.nordicid.sampleapp.tag.TagId;
 import com.nordicid.sampleapp.tag.TagInput;
-import com.nordicid.sampleapp.tag.Tid;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -32,6 +33,8 @@ import java.util.HexFormat;
 import java.util.function.Consumer;
 
 import static com.nordicid.sampleapp.ui.Nodes.addRow;
+import static com.nordicid.sampleapp.ui.Nodes.setShown;
+import static com.nordicid.sampleapp.ui.Nodes.showMessage;
 
 /** The dialog that inspects one tag: its identity, its memory and its signal strength. */
 public class TagController {
@@ -45,6 +48,9 @@ public class TagController {
     private TabPane pages;
     @FXML
     private GridPane identityGrid;
+    /** Shown only if the tag did not answer. */
+    @FXML
+    private Button tryAgainButton;
     @FXML
     private TextField newEpcField;
     @FXML
@@ -78,17 +84,18 @@ public class TagController {
 
     private ReaderSession session;
     private Consumer<String> epcReplaced;
-    private byte[] epc;
     private SignalMonitor signal;
-
-    /** What the tag has besides the results of the inventory. */
-    private record Identity(byte[] tid, byte[] epcBank) {
-    }
+    private byte[] epc;
+    /** The TID that the tag sent with FastID, or empty. */
+    private byte[] fastIdTid;
+    /** Set on the worker thread of the session when the tag has answered for the first time. */
+    private volatile TagId tagId;
+    private boolean busy;
 
     /**
      * What the tag has after writing.
      *
-     * @param content the content of the bank, or null if it could not be read
+     * @param content what the bank has now, or null if it is not known or has not changed
      * @param problem why writing failed, or null if it did not
      */
     private record WriteResult(byte[] content, String problem) {
@@ -122,6 +129,12 @@ public class TagController {
         dialog.getDialogPane().setContent(content);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         Dialogs.useStyleOf(owner, dialog);
+        // A command for the tag ends soon, and its result can be important.
+        dialog.setOnCloseRequest(event -> {
+            if (controller.busy) {
+                event.consume();
+            }
+        });
         controller.start(session, tag, epcReplaced);
         dialog.showAndWait();
         controller.signal.stop();
@@ -131,6 +144,7 @@ public class TagController {
     private void initialize() {
         bankBox.getItems().setAll(MemoryBank.values());
         memoryPane.setContent(memory);
+        setShown(tryAgainButton, false);
         writeButton.disableProperty().bind(memory.changedProperty().not());
     }
 
@@ -145,17 +159,19 @@ public class TagController {
         addRow(identityGrid, "RSSI", "%d dBm, from %d to %d".formatted(tag.rssi(), tag.minRssi(), tag.maxRssi()));
         addRow(identityGrid, "Antenna", tag.antenna());
 
-        signal = new SignalMonitor(session, signalLabel, signalChart, sampleAxis, signalGrid);
+        signal = new SignalMonitor(session, api -> accessTo(api, 0).measureRssi(), signalLabel, signalChart,
+                sampleAxis, signalGrid);
         signalTab.selectedProperty().addListener((property, before, selected) -> {
             if (selected) {
-                signal.start(epc);
+                signal.start();
             } else {
                 signal.stop();
             }
         });
+        fastIdTid = HEX.parseHex(tag.tid());
         showEpc(HEX.parseHex(tag.epc()));
         bankBox.setValue(MemoryBank.USER);
-        readIdentity("");
+        readIdentity();
     }
 
     private void showEpc(byte[] newEpc) {
@@ -164,16 +180,27 @@ public class TagController {
         newEpcField.setText(HEX.formatHex(epc));
     }
 
-    /** @param message what to show when the identity has been read */
-    private void readIdentity(String message) {
-        run(identityMessage, tag -> new Identity(tag.read(MemoryBank.TID), tag.read(MemoryBank.EPC)), identity -> {
-            tidValue.setText(HEX.formatHex(identity.tid()));
-            pcValue.setText(HEX.formatHex(identity.epcBank(), 2, 4)); // after the CRC
-            boolean writable = Tid.isSerializedAt(identity.tid(), 0);
-            writeEpcButton.setDisable(!writable);
-            show(identityMessage, writable ? message : "The EPC of this tag cannot be changed here, because the TID"
-                    + " has no serial number to select the tag by.", false);
-        });
+    /** The tag is identified once, and after that all commands use the same one, see {@link TagAccess}. */
+    private TagAccess accessTo(NurApi api, int password) throws Exception {
+        if (tagId == null) {
+            tagId = TagAccess.identify(api, epc, fastIdTid);
+        }
+        return new TagAccess(api, tagId, password);
+    }
+
+    @FXML
+    private void readIdentity() {
+        run(identityMessage, tag -> tagId, this::showIdentity);
+    }
+
+    private void showIdentity(TagId identity) {
+        tidValue.setText(HEX.formatHex(identity.tid()));
+        pcValue.setText(HEX.formatHex(identity.pc()));
+        writeEpcButton.setDisable(!identity.hasSerialNumber());
+        if (!identity.hasSerialNumber()) {
+            showMessage(identityMessage, "The EPC of this tag cannot be changed here, because the tag has no serial"
+                    + " number to select it by.", false);
+        }
     }
 
     @FXML
@@ -182,7 +209,7 @@ public class TagController {
         try {
             newEpc = TagInput.parseEpc(newEpcField.getText());
         } catch (IllegalArgumentException e) {
-            show(identityMessage, e.getMessage(), true);
+            showMessage(identityMessage, e.getMessage(), true);
             return;
         }
         String oldText = HEX.formatHex(epc);
@@ -192,20 +219,21 @@ public class TagController {
             return;
         }
         run(identityMessage, tag -> {
-            tag.writeEpc(newEpc);
-            return null;
-        }, result -> {
+            tagId = tag.writeEpc(newEpc);
+            return tagId;
+        }, identity -> {
             showEpc(newEpc);
+            showIdentity(identity);
             memory.show(new byte[0], false);
             epcReplaced.accept(oldText);
-            readIdentity("The tag has the new EPC.");
+            showMessage(identityMessage, "The tag has the new EPC.", false);
         });
     }
 
     @FXML
     private void showBank() {
         memory.show(new byte[0], false);
-        show(memoryMessage, "", false);
+        showMessage(memoryMessage, "", false);
         bankHelp.setText(switch (bankBox.getValue()) {
             case RESERVED -> "The kill password in words 0 and 1, and the access password in words 2 and 3.";
             case EPC -> "The CRC in word 0, the PC in word 1, and then the EPC. Write the EPC on the Identity page.";
@@ -219,7 +247,7 @@ public class TagController {
         MemoryBank bank = bankBox.getValue();
         run(memoryMessage, tag -> tag.read(bank), content -> {
             memory.show(content, bank == MemoryBank.USER);
-            show(memoryMessage, content.length == 0 ? "The tag does not have this memory bank."
+            showMessage(memoryMessage, content.length == 0 ? "The tag does not have this memory bank."
                     : content.length / 2 + " words read.", false);
         });
     }
@@ -230,18 +258,18 @@ public class TagController {
         byte[] before = memory.getOriginal();
         byte[] after = memory.getContent();
         run(memoryMessage, tag -> {
-            String problem = null;
             try {
                 tag.write(bank, before, after);
-            } catch (Exception e) {
-                problem = TagAccess.explain(e);
+                return new WriteResult(after, null);
+            } catch (TagException e) {
+                boolean readAgain = e.canHaveChangedTag() && !TagAccess.isReaderGone(e);
+                return new WriteResult(readAgain ? readIfPossible(tag, bank) : null, e.getMessage());
             }
-            return new WriteResult(readIfPossible(tag, bank), problem);
         }, result -> {
             if (result.content() != null) {
-                memory.show(result.content(), true); // after a failure, the tag can have a part of the changes
+                memory.show(result.content(), true);
             }
-            show(memoryMessage, result.problem() == null ? "The changes are on the tag." : result.problem(),
+            showMessage(memoryMessage, result.problem() == null ? "The changes are on the tag." : result.problem(),
                     result.problem() != null);
         });
     }
@@ -264,26 +292,26 @@ public class TagController {
         try {
             password = TagInput.parsePassword(passwordField.getText());
         } catch (IllegalArgumentException e) {
-            show(message, e.getMessage(), true);
+            showMessage(message, e.getMessage(), true);
             return;
         }
-        byte[] tagEpc = epc;
-        show(message, "Waiting for the tag…", false);
-        pages.setDisable(true);
-        session.run((NurApi api) -> command.run(new TagAccess(api, tagEpc, password)))
+        showMessage(message, "Waiting for the tag…", false);
+        setBusy(true);
+        session.run(api -> command.run(accessTo(api, password)))
                 .whenComplete((result, failure) -> Platform.runLater(() -> {
-                    pages.setDisable(false);
+                    setBusy(false);
+                    setShown(tryAgainButton, tagId == null);
                     if (failure == null) {
-                        show(message, "", false);
+                        showMessage(message, "", false);
                         done.accept(result);
                     } else {
-                        show(message, TagAccess.explain(failure), true);
+                        showMessage(message, TagAccess.explain(failure), true);
                     }
                 }));
     }
 
-    private static void show(Label message, String text, boolean problem) {
-        message.setText(text);
-        message.getStyleClass().setAll("label", problem ? "problem" : "help");
+    private void setBusy(boolean nowBusy) {
+        busy = nowBusy;
+        pages.setDisable(nowBusy);
     }
 }

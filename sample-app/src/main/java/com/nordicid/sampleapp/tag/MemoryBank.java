@@ -9,6 +9,9 @@ public enum MemoryBank {
     TID("TID", NurApi.BANK_TID),
     USER("User", NurApi.BANK_USER);
 
+    /** Where the EPC starts in its bank, in bits. The CRC and the PC are before it. */
+    public static final int EPC_START_BITS = 32;
+
     private final String label;
     private final int number;
 

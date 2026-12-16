@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
 
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.setUpSpinner;
+import static com.nordicid.sampleapp.ui.Nodes.showMessage;
 
 /** The settings of the reader and the filters, above the inventory. */
 public class SettingsController {
@@ -182,7 +183,7 @@ public class SettingsController {
                 showLoaded();
                 enableBody();
             } else {
-                showMessage("Reading the settings failed: " + failure.getMessage()
+                showMessage(messageLabel, "Reading the settings failed: " + failure.getMessage()
                         + ". Disconnect and connect again.", true);
             }
         }));
@@ -267,14 +268,14 @@ public class SettingsController {
     private void apply() {
         int mask = selectedAntennas();
         if (mask == 0) {
-            showMessage("Select at least one antenna.", true);
+            showMessage(messageLabel, "Select at least one antenna.", true);
             return;
         }
         Gen2XConfig gen2x;
         try {
             gen2x = loaded.gen2x() == null ? null : gen2xController.read();
         } catch (IllegalArgumentException e) {
-            showMessage(e.getMessage(), true);
+            showMessage(messageLabel, e.getMessage(), true);
             return;
         }
         ReaderSettings settings = new ReaderSettings(powerBox.getValue().value(), profileBox.getValue().value(), mask,
@@ -338,19 +339,14 @@ public class SettingsController {
 
     /** Runs a command that changes the settings, and then shows what the reader uses. */
     private void run(String success, String problem, Command<Void> command) {
-        showMessage(null, false);
+        showMessage(messageLabel, null, false);
         session.run(command).whenComplete((result, failure) -> Platform.runLater(() -> {
             if (failure == null) {
-                showMessage(success, false);
+                showMessage(messageLabel, success, false);
             } else {
-                showMessage(problem + ": " + failure.getMessage(), true);
+                showMessage(messageLabel, problem + ": " + failure.getMessage(), true);
             }
             settingsChanged.run();
         }));
-    }
-
-    private void showMessage(String text, boolean problem) {
-        messageLabel.setText(text);
-        messageLabel.getStyleClass().setAll("label", problem ? "problem" : "help");
     }
 }

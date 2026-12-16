@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TagFilterTest {
-    private static final TagFilter INCLUDE = new TagFilter(Mode.INCLUDE, MemoryBank.EPC, TagFilter.EPC_START, "E280");
+    private static final TagFilter INCLUDE = 
+            new TagFilter(Mode.INCLUDE, MemoryBank.EPC, MemoryBank.EPC_START_BITS, "E280");
     private static final TagFilter EXCLUDE = new TagFilter(Mode.EXCLUDE, MemoryBank.TID, 0, "e2801");
 
     @Test

@@ -1,9 +1,8 @@
 package com.nordicid.sampleapp.ui;
 
-import com.nordicid.nurapi.NurApiErrors;
 import com.nordicid.nurapi.NurApiException;
-import com.nordicid.nurapi.NurRespReadData;
 import com.nordicid.sampleapp.reader.ReaderSession;
+import com.nordicid.sampleapp.reader.ReaderSession.Command;
 import com.nordicid.sampleapp.tag.TagAccess;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -37,12 +36,15 @@ final class SignalMonitor {
 
     /** The last measurements in dBm, with null where the tag did not answer. */
     private final List<Integer> measurements = new ArrayList<>();
-    /** The tag to measure, or null if the monitor is stopped. */
-    private byte[] epc;
+    private final Command<Integer> measurement;
+    /** Changes with each start and stop, so that a late result of an earlier run can be ignored. */
+    private int run;
 
-    SignalMonitor(ReaderSession session, Label currentLabel, LineChart<Number, Number> chart, NumberAxis timeAxis,
-                  GridPane grid) {
+    /** @param measurement measures the signal strength once, in dBm */
+    SignalMonitor(ReaderSession session, Command<Integer> measurement, Label currentLabel,
+                  LineChart<Number, Number> chart, NumberAxis timeAxis, GridPane grid) {
         this.session = session;
+        this.measurement = measurement;
         this.currentLabel = currentLabel;
         this.chart = chart;
         timeAxis.setUpperBound(MAX_MEASUREMENTS - 1);
@@ -52,36 +54,34 @@ final class SignalMonitor {
         pause.setOnFinished(event -> measure());
     }
 
-    void start(byte[] tagEpc) {
-        epc = tagEpc;
+    void start() {
+        run++;
         measurements.clear();
         show();
         measure();
     }
 
     void stop() {
-        epc = null;
+        run++;
         pause.stop();
     }
 
     private void measure() {
-        byte[] measuredEpc = epc;
-        // Without the flag to start continuous tracing, the reader measures only once.
-        session.run(api -> api.traceTagByEpc(measuredEpc, measuredEpc.length, 0))
-                .whenComplete((result, failure) -> Platform.runLater(() -> {
-                    if (epc == measuredEpc) { // otherwise the monitor has been stopped or started again
-                        handle(result, failure);
-                    }
-                }));
+        int thisRun = run;
+        session.run(measurement).whenComplete((rssi, failure) -> Platform.runLater(() -> {
+            if (run == thisRun) {
+                handle(rssi, failure);
+            }
+        }));
     }
 
-    private void handle(NurRespReadData result, Throwable failure) {
+    private void handle(Integer rssi, Throwable failure) {
         if (failure != null && !isRadioError(failure)) {
             stop();
-            currentLabel.setText(TagAccess.explain(failure));
+            currentLabel.setText(TagAccess.explain(failure) + " Open this page again to go on.");
             return;
         }
-        measurements.add(failure == null ? result.rssi : null);
+        measurements.add(rssi); // null if the tag did not answer
         if (measurements.size() > MAX_MEASUREMENTS) {
             measurements.remove(0);
         }
@@ -91,7 +91,7 @@ final class SignalMonitor {
 
     /** The reader works, but the tag did not answer. */
     private static boolean isRadioError(Throwable failure) {
-        return failure instanceof NurApiException e && e.error != NurApiErrors.TR_NOT_CONNECTED;
+        return failure instanceof NurApiException && !TagAccess.isReaderGone(failure);
     }
 
     private void show() {

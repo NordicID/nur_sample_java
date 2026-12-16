@@ -16,14 +16,14 @@ import com.nordicid.sampleapp.tag.Tid;
 record TagIdentity(String epc, String tid, int pc) {
     static TagIdentity of(NurTag tag, boolean fastId) {
         byte[] bytes = tag.getEpc();
-        int epcLength = bytes.length - Tid.SERIALIZED_BYTES;
-        if (!fastId || epcLength == 0 || !Tid.isSerializedAt(bytes, epcLength)) {
+        int epcLength = bytes.length - Tid.FAST_ID_BYTES;
+        if (!fastId || epcLength <= 0 || !Tid.hasSerialNumber(bytes, epcLength)) {
             return new TagIdentity(tag.getEpcString(), "", tag.getPC());
         }
         // Some tags count the TID in the length in the PC and others do not, so the PC does not tell if there is one.
         // The length is in the highest 5 bits, in words.
         int pc = epcLength / 2 << 11 | tag.getPC() & 0x07FF;
         return new TagIdentity(NurApi.byteArrayToHexString(bytes, 0, epcLength),
-                NurApi.byteArrayToHexString(bytes, epcLength, Tid.SERIALIZED_BYTES), pc);
+                NurApi.byteArrayToHexString(bytes, epcLength, Tid.FAST_ID_BYTES), pc);
     }
 }

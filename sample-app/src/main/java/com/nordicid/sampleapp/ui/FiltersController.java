@@ -53,7 +53,7 @@ public class FiltersController {
             bank.setValue(MemoryBank.EPC);
             bank.setAccessibleText("Memory bank");
             Nodes.setUpSpinner(address, 0, MAX_ADDRESS, 1);
-            address.getValueFactory().setValue(TagFilter.EPC_START);
+            address.getValueFactory().setValue(MemoryBank.EPC_START_BITS);
             address.setPrefWidth(90);
             address.setAccessibleText("Address in bits");
             mask.setPromptText("Mask, such as E280");
@@ -70,7 +70,7 @@ public class FiltersController {
                     new Label("equal to"), mask, remove);
 
             bank.valueProperty().addListener((property, before, now) ->
-                    address.getValueFactory().setValue(now == MemoryBank.EPC ? TagFilter.EPC_START : 0));
+                    address.getValueFactory().setValue(now == MemoryBank.EPC ? MemoryBank.EPC_START_BITS : 0));
             mode.valueProperty().addListener(property -> update());
             bank.valueProperty().addListener(property -> update());
             address.valueProperty().addListener(property -> update());

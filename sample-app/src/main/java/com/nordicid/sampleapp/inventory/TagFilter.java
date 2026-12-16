@@ -11,13 +11,11 @@ import java.util.List;
 /**
  * Limits the inventory to some of the tags, by the content of their memory.
  *
- * @param address where the mask starts in the bank, in bits. The EPC itself starts at {@link #EPC_START}.
+ * @param address where the mask starts in the bank, in bits. The EPC itself starts at
+ *                {@link MemoryBank#EPC_START_BITS}.
  * @param mask    the content to compare with, as hexadecimal digits
  */
 public record TagFilter(Mode mode, MemoryBank bank, int address, String mask) {
-    /** The EPC bank has the CRC and the PC before the EPC. */
-    public static final int EPC_START = 32;
-
     private static final int BITS_PER_DIGIT = 4;
     private static final int MAX_MASK_DIGITS = 255 / BITS_PER_DIGIT;
 

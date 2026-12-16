@@ -24,6 +24,12 @@ final class Nodes {
         setShown(label, text != null);
     }
 
+    /** Shows a message of a command in a label, in red if it is a problem. */
+    static void showMessage(Label label, String text, boolean problem) {
+        label.setText(text);
+        label.getStyleClass().setAll("label", problem ? "problem" : "help");
+    }
+
     static Label helpLabel(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("help");
