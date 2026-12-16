@@ -28,3 +28,6 @@ jobs:
       # The samples need a reader, so this only checks that they compile.
       - name: Build the samples
         run: ./gradlew build
+
+      - name: Build the sample application
+        run: ./gradlew -p sample-app build
