@@ -24,6 +24,11 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.Objects;
 
+import static com.nordicid.sampleapp.ui.Nodes.addRow;
+import static com.nordicid.sampleapp.ui.Nodes.helpLabel;
+import static com.nordicid.sampleapp.ui.Nodes.setShown;
+import static com.nordicid.sampleapp.ui.Nodes.showText;
+
 /** The sidebar: finds and connects a reader, and shows what the connected reader is and has. */
 public class SidebarController {
     @FXML
@@ -66,9 +71,8 @@ public class SidebarController {
     void show(ReaderStatus status) {
         boolean disconnected = status.state() == State.DISCONNECTED;
         stateLabel.setText(status.state().label());
-        addressLabel.setText(disconnected ? null : status.address().text());
-        setShown(addressLabel, !disconnected);
-        showProblem(status.problem());
+        showText(addressLabel, disconnected ? null : status.address().text());
+        showText(problemLabel, status.problem());
 
         setShown(connectPane, disconnected);
         setShown(foundCard, disconnected);
@@ -79,11 +83,6 @@ public class SidebarController {
         if (status.isConnected()) {
             showDetails(status.details());
         }
-    }
-
-    private void showProblem(String problem) {
-        problemLabel.setText(problem);
-        setShown(problemLabel, problem != null);
     }
 
     private void showDetails(ReaderDetails details) {
@@ -111,16 +110,12 @@ public class SidebarController {
         return available ? "Available" : "Not available";
     }
 
-    private static void addRow(GridPane grid, String name, String value) {
-        grid.addRow(grid.getRowCount(), helpLabel(name), new Label(value));
-    }
-
     @FXML
     private void connectToAddress() {
         try {
             session.connect(ReaderAddress.parse(addressField.getText()));
         } catch (IllegalArgumentException e) {
-            showProblem(e.getMessage());
+            showText(problemLabel, e.getMessage());
         }
     }
 
@@ -187,18 +182,5 @@ public class SidebarController {
             row.getChildren().add(connect);
         }
         return row;
-    }
-
-    private static Label helpLabel(String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add("help");
-        label.setWrapText(true);
-        return label;
-    }
-
-    /** A hidden node must also not take space. */
-    private static void setShown(Node node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
     }
 }

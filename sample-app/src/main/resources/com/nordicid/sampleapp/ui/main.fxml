@@ -28,9 +28,7 @@
     <center>
         <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE">
             <Tab fx:id="inventoryTab" text="Inventory">
-                <StackPane>
-                    <Label styleClass="help" text="No tags have been read."/>
-                </StackPane>
+                <fx:include fx:id="inventory" source="inventory.fxml"/>
             </Tab>
             <Tab fx:id="barcodeTab" text="Barcode">
                 <StackPane>

@@ -1,5 +1,7 @@
 package com.nordicid.sampleapp.ui;
 
+import com.nordicid.sampleapp.inventory.InventoryModel;
+import com.nordicid.sampleapp.inventory.InventoryService;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
 import javafx.application.Platform;
@@ -26,9 +28,11 @@ public class MainController {
     private Label connectionBadge;
     @FXML
     private Button themeButton;
-    /** The name is the {@code fx:id} of the sidebar and "Controller". */
+    /** The names of these are the {@code fx:id} of the included part and "Controller". */
     @FXML
     private SidebarController sidebarController;
+    @FXML
+    private InventoryController inventoryController;
     @FXML
     private TabPane tabPane;
     @FXML
@@ -55,6 +59,8 @@ public class MainController {
         // The session calls its listeners on its own thread, and only the JavaFX thread may change the window.
         session.addStatusListener(status -> Platform.runLater(() -> show(status)));
         sidebarController.start(session);
+        InventoryModel model = new InventoryModel();
+        inventoryController.start(session, model, new InventoryService(session, model));
     }
 
     private void show(ReaderStatus status) {
@@ -63,6 +69,7 @@ public class MainController {
         statusLabel.setText(status.isConnected() ? status.address().text() : "No reader connected");
         sidebarController.show(status);
         showTabs(status);
+        inventoryController.show(status);
     }
 
     /** Shows only the tabs that the reader has a use for. */

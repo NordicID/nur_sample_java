@@ -188,6 +188,83 @@
     -fx-vgap: 6;
 }
 
+/* Panes */
+
+.pane {
+    -fx-padding: 20 24;
+}
+
+.table-view {
+    -fx-background-color: -surface;
+    -fx-border-color: -border-subtle;
+    -fx-padding: 0;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-view .column-header-background, .table-view .column-header, .table-view .filler {
+    -fx-background-color: -surface;
+    -fx-border-color: transparent transparent -border-strong transparent;
+}
+
+.table-view .column-header .label {
+    -fx-alignment: center-left;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fg-secondary;
+}
+
+.table-row-cell {
+    -fx-background-color: -border-subtle, -surface;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: -surface;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -border-subtle, -brady-navy-tint;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-row-cell .table-cell {
+    -fx-text-fill: -fg-primary;
+}
+
+.progress-bar > .track {
+    -fx-background-color: -border-subtle;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: -brady-navy;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 3;
+}
+
+.chart {
+    -fx-padding: 0;
+}
+
+.chart-plot-background {
+    -fx-background-color: -surface;
+}
+
+.chart-series-line {
+    -fx-stroke: -brady-navy;
+    -fx-stroke-width: 2px;
+}
+
+.axis, .axis-label {
+    -fx-text-fill: -fg-secondary;
+    -fx-tick-label-fill: -fg-secondary;
+}
+
+.chart-horizontal-grid-lines, .chart-vertical-grid-lines {
+    -fx-stroke: -border-subtle;
+}
+
 /* Tabs */
 
 .tab-pane {

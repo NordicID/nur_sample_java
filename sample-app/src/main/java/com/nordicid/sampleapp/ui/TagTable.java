@@ -1,0 +1,77 @@
+package com.nordicid.sampleapp.ui;
+
+import com.nordicid.sampleapp.inventory.TagRecord;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.cell.ProgressBarTableCell;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
+/** Shows the tags of the inventory in a table, and keeps its selection, order and scroll position. */
+final class TagTable {
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
+
+    private final TableView<TagRow> table;
+    private final TableColumn<TagRow, String> dataColumn;
+    /** The rows in the order in which the tags were found. The user can sort the table differently. */
+    private final List<TagRow> rows = new ArrayList<>();
+
+    TagTable(TableView<TagRow> table) {
+        this.table = table;
+        addColumn("EPC", 210, TagRecord::epc);
+        dataColumn = addColumn("Data", 130, TagRecord::data);
+        addColumn("PC", 50, tag -> "%04X".formatted(tag.pc()));
+        addColumn("RSSI", 52, TagRecord::rssi);
+        addColumn("Avg", 46, tag -> Math.round(tag.averageRssi()));
+        addColumn("Min", 46, TagRecord::minRssi);
+        addColumn("Max", 46, TagRecord::maxRssi);
+        addColumn("Signal", 80, tag -> tag.signal() / 100.0).setCellFactory(ProgressBarTableCell.forTableColumn());
+        addColumn("Reads", 60, TagRecord::reads);
+        addColumn("Antenna", 90, TagRecord::antenna);
+        addColumn("Last seen", 100, tag -> TIME.format(Instant.ofEpochMilli(tag.lastSeen())));
+    }
+
+    private <T> TableColumn<TagRow, T> addColumn(String title, double width, Function<TagRecord, T> value) {
+        TableColumn<TagRow, T> column = new TableColumn<>(title);
+        column.setPrefWidth(width);
+        column.setCellValueFactory(cell -> cell.getValue().tagProperty().map(value));
+        table.getColumns().add(column);
+        return column;
+    }
+
+    /** @param tags the tags in the order in which they were found */
+    void show(List<TagRecord> tags) {
+        if (!startsWithRows(tags)) { // the inventory has been cleared
+            rows.clear();
+            table.getItems().clear();
+        }
+        dataColumn.setVisible(tags.stream().anyMatch(tag -> !tag.data().isEmpty()));
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).tagProperty().set(tags.get(i));
+        }
+        List<TagRow> newRows = tags.stream().skip(rows.size()).map(TagRow::new).toList();
+        rows.addAll(newRows);
+        table.getItems().addAll(newRows);
+        if (!table.getSortOrder().isEmpty()) {
+            table.sort();
+        }
+    }
+
+    private boolean startsWithRows(List<TagRecord> tags) {
+        if (tags.size() < rows.size()) {
+            return false;
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            if (!rows.get(i).tagProperty().get().epc().equals(tags.get(i).epc())) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
