@@ -81,6 +81,10 @@
     -fx-font-size: 12px;
 }
 
+.problem {
+    -fx-text-fill: -danger-soft-fg;
+}
+
 .mono {
     -fx-font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
 }
@@ -100,12 +104,17 @@
     -fx-text-fill: white;
 }
 
-.header .button {
+.header .button, .connection-badge {
     -fx-background-color: rgba(255, 255, 255, 0.15);
     -fx-background-radius: 20;
     -fx-border-color: rgba(255, 255, 255, 0.25);
     -fx-border-radius: 20;
     -fx-text-fill: white;
+}
+
+.connection-badge {
+    -fx-font-size: 12px;
+    -fx-padding: 5 12;
 }
 
 .header .button:hover {
@@ -165,9 +174,19 @@
     -fx-text-fill: -brady-navy;
 }
 
+.card-header .label {
+    -fx-text-fill: -brady-navy;
+}
+
 .card-body {
     -fx-padding: 16;
     -fx-spacing: 12;
+}
+
+.details {
+    -fx-hgap: 16;
+    -fx-padding: 16;
+    -fx-vgap: 6;
 }
 
 /* Tabs */
@@ -238,6 +257,11 @@
     -fx-icon-color: -brady-navy;
 }
 
+.button.small {
+    -fx-font-size: 12px;
+    -fx-padding: 2 8;
+}
+
 .button:hover {
     -fx-background-color: -border-subtle;
     -fx-border-color: -border-strong;
@@ -297,6 +321,7 @@
 
 .text-input {
     -fx-highlight-text-fill: -fg-on-navy;
+    -fx-prompt-text-fill: -fg-secondary;
 }
 
 .check-box > .box {

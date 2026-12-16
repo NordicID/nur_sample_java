@@ -1,10 +1,19 @@
 package com.nordicid.sampleapp.ui;
 
+import com.nordicid.sampleapp.reader.ReaderSession;
+import com.nordicid.sampleapp.reader.ReaderStatus;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The main window: the header, the sidebar, the tabs and the status bar. */
 public class MainController {
@@ -14,11 +23,63 @@ public class MainController {
     @FXML
     private Parent root;
     @FXML
+    private Label connectionBadge;
+    @FXML
     private Button themeButton;
+    /** The name is the {@code fx:id} of the sidebar and "Controller". */
+    @FXML
+    private SidebarController sidebarController;
+    @FXML
+    private TabPane tabPane;
+    @FXML
+    private Tab inventoryTab;
+    @FXML
+    private Tab barcodeTab;
+    @FXML
+    private Tab distanceTab;
+    @FXML
+    private Tab diagnosticsTab;
+    @FXML
+    private Tab eventLogTab;
+    @FXML
+    private Label statusLabel;
 
     @FXML
     private void initialize() {
         showThemeButton(false);
+        show(ReaderStatus.NOT_CONNECTED);
+    }
+
+    /** Connects the window to the session. Call this once, after the window has been loaded. */
+    public void start(ReaderSession session) {
+        // The session calls its listeners on its own thread, and only the JavaFX thread may change the window.
+        session.addStatusListener(status -> Platform.runLater(() -> show(status)));
+        sidebarController.start(session);
+    }
+
+    private void show(ReaderStatus status) {
+        connectionBadge.setText(status.isConnected() ? "Connected — " + status.details().name() : "Disconnected");
+        statusLabel.setText(status.isConnected() ? status.address().text() : "No reader connected");
+        sidebarController.show(status);
+        showTabs(status);
+    }
+
+    /** Shows only the tabs that the reader has a use for. */
+    private void showTabs(ReaderStatus status) {
+        List<Tab> tabs = new ArrayList<>();
+        tabs.add(inventoryTab);
+        if (status.isConnected() && status.details().accessories().barcodeReader()) {
+            tabs.add(barcodeTab);
+        }
+        if (status.isConnected() && status.details().accessories().distanceSensor()) {
+            tabs.add(distanceTab);
+        }
+        tabs.add(diagnosticsTab);
+        tabs.add(eventLogTab);
+
+        Tab selected = tabPane.getSelectionModel().getSelectedItem();
+        tabPane.getTabs().setAll(tabs);
+        tabPane.getSelectionModel().select(tabs.contains(selected) ? selected : inventoryTab);
     }
 
     @FXML

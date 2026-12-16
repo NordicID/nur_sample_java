@@ -2,14 +2,12 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.VBox?>
 
 <BorderPane fx:id="root" stylesheets="@brady.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -18,36 +16,38 @@
         <HBox styleClass="header">
             <Label styleClass="header-title" text="Brady Java sample application"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="connectionBadge" styleClass="connection-badge"/>
             <Button fx:id="themeButton" onAction="#switchTheme"/>
         </HBox>
     </top>
 
     <left>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="300" styleClass="edge-to-edge, sidebar">
-            <VBox styleClass="sidebar-content">
-                <VBox styleClass="card">
-                    <Label maxWidth="Infinity" styleClass="card-header" text="Connection"/>
-                    <VBox styleClass="card-body">
-                        <Label text="Disconnected"/>
-                    </VBox>
-                </VBox>
-            </VBox>
-        </ScrollPane>
+        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
     </left>
 
     <center>
-        <TabPane tabClosingPolicy="UNAVAILABLE">
-            <Tab text="Inventory">
+        <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE">
+            <Tab fx:id="inventoryTab" text="Inventory">
                 <StackPane>
-                    <Label styleClass="help" text="Connect a reader to start an inventory."/>
+                    <Label styleClass="help" text="No tags have been read."/>
                 </StackPane>
             </Tab>
-            <Tab text="Diagnostics">
+            <Tab fx:id="barcodeTab" text="Barcode">
                 <StackPane>
-                    <Label styleClass="help" text="Connect a reader to see its diagnostics."/>
+                    <Label styleClass="help" text="No barcode has been read."/>
                 </StackPane>
             </Tab>
-            <Tab text="Event log">
+            <Tab fx:id="distanceTab" text="Distance">
+                <StackPane>
+                    <Label styleClass="help" text="No distance has been measured."/>
+                </StackPane>
+            </Tab>
+            <Tab fx:id="diagnosticsTab" text="Diagnostics">
+                <StackPane>
+                    <Label styleClass="help" text="No diagnostics to show."/>
+                </StackPane>
+            </Tab>
+            <Tab fx:id="eventLogTab" text="Event log">
                 <StackPane>
                     <Label styleClass="help" text="No log entries to show."/>
                 </StackPane>
@@ -57,7 +57,7 @@
 
     <bottom>
         <HBox styleClass="status-bar">
-            <Label text="No reader connected"/>
+            <Label fx:id="statusLabel"/>
         </HBox>
     </bottom>
 </BorderPane>
