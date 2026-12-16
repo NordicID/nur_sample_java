@@ -1,0 +1,41 @@
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+repositories {
+    // Only this repository has the Nordic ID libraries, so do not look for them in Maven Central.
+    exclusiveContent {
+        forRepository {
+            maven { url = uri('https://raw.githubusercontent.com/NordicID/nur_sdk/master/java/maven') }
+        }
+        filter { includeGroup 'com.nordicid' }
+    }
+    mavenCentral()
+}
+
+javafx {
+    version = '21.0.13'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+dependencies {
+    implementation 'com.nordicid:nurapi:1.12.2'
+    implementation 'com.nordicid:nurapi-transport-tcp:1.0.0'    // network readers
+    implementation 'com.nordicid:nurapi-transport-serial:1.0.0' // USB and serial ports
+    implementation 'com.nordicid:nurapi-transport-ble:0.8.0'    // Bluetooth LE, on Windows 11 x64
+
+    implementation 'org.kordamp.ikonli:ikonli-javafx:12.4.0'
+    implementation 'org.kordamp.ikonli:ikonli-fontawesome5-pack:12.4.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'com.nordicid.sampleapp.SampleApp'
+    // The transports have native code. Without this, JDK 24 and later print a warning.
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}
