@@ -2,7 +2,10 @@ package com.nordicid.sampleapp.ui;
 
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory;
 import javafx.scene.layout.GridPane;
+import javafx.util.converter.IntegerStringConverter;
 
 /** Small helpers that several parts of the window use. */
 final class Nodes {
@@ -33,5 +36,22 @@ final class Nodes {
         Label valueLabel = new Label(value);
         grid.addRow(grid.getRowCount(), helpLabel(name), valueLabel);
         return valueLabel;
+    }
+
+    /** Sets the limits of a spinner, and makes it ignore text that is not a number. */
+    static void setUpSpinner(Spinner<Integer> spinner, int min, int max, int step) {
+        IntegerSpinnerValueFactory values = new IntegerSpinnerValueFactory(min, max);
+        values.setAmountToStepBy(step);
+        values.setConverter(new IntegerStringConverter() {
+            @Override
+            public Integer fromString(String text) {
+                try {
+                    return Integer.valueOf(text.trim());
+                } catch (NumberFormatException e) {
+                    return values.getValue();
+                }
+            }
+        });
+        spinner.setValueFactory(values);
     }
 }

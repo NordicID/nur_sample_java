@@ -41,8 +41,11 @@ public class InventoryController {
     private static final Duration REFRESH_INTERVAL = Duration.millis(200);
     private static final int CHART_SECONDS = 60;
 
+    /** The controls that need a reader. */
     @FXML
-    private Node controls;
+    private Node readerPane;
+    @FXML
+    private SettingsController settingsController;
     @FXML
     private Node setupControls;
     @FXML
@@ -132,13 +135,19 @@ public class InventoryController {
         model = inventoryModel;
         service = inventoryService;
         service.addStatusListener(status -> Platform.runLater(() -> show(status)));
+        settingsController.start(session, service, this::loadSettings);
         show(new InventoryStatus(false, null));
     }
 
+    private void loadSettings() {
+        readSetup();
+        settingsController.load();
+    }
+
     void show(ReaderStatus status) {
-        controls.setDisable(!status.isConnected());
+        readerPane.setDisable(!status.isConnected());
         if (status.isConnected()) {
-            readSetup();
+            loadSettings();
         }
     }
 

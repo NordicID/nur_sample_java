@@ -194,6 +194,26 @@
     -fx-padding: 20 24;
 }
 
+.settings-bar {
+    -fx-padding: 8 16;
+}
+
+.settings-pages {
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-tab-max-height: 32;
+    -fx-tab-min-height: 32;
+}
+
+.settings-page {
+    -fx-background-color: -surface;
+    -fx-padding: 16;
+}
+
+.settings-actions {
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-padding: 12 16;
+}
+
 .table-view {
     -fx-background-color: -surface;
     -fx-border-color: -border-subtle;

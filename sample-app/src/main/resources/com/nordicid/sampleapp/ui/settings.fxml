@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox styleClass="card" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.nordicid.sampleapp.ui.SettingsController">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="settings-bar">
+        <ToggleButton fx:id="openButton" onAction="#open" styleClass="button, small" text="Settings">
+            <graphic><FontIcon iconLiteral="fas-cog"/></graphic>
+        </ToggleButton>
+        <Label fx:id="summaryLabel" styleClass="help"/>
+    </HBox>
+    <VBox fx:id="body">
+        <TabPane fx:id="pages" styleClass="settings-pages" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab text="RF">
+                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                        <VBox spacing="4">
+                            <Label labelFor="$powerBox" styleClass="help" text="TX power"/>
+                            <ComboBox fx:id="powerBox" prefWidth="120"/>
+                        </VBox>
+                        <VBox fx:id="profilePane" spacing="4">
+                            <Label labelFor="$profileBox" styleClass="help" text="RF profile"/>
+                            <ComboBox fx:id="profileBox" prefWidth="150"/>
+                        </VBox>
+                    </FlowPane>
+                </Tab>
+                <Tab text="Antennas">
+                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                        <VBox spacing="4">
+                            <Label styleClass="help" text="Antennas in use"/>
+                            <FlowPane fx:id="antennaPane" hgap="16" prefWrapLength="400" vgap="8"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$selectedAntennaBox" styleClass="help" text="Selected antenna"/>
+                            <ComboBox fx:id="selectedAntennaBox" prefWidth="150"/>
+                        </VBox>
+                    </FlowPane>
+                </Tab>
+                <Tab text="Filters">
+                    <fx:include fx:id="filters" source="filters.fxml"/>
+                </Tab>
+                <Tab fx:id="readPage" text="Inventory read">
+                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                        <CheckBox fx:id="readBox" text="Read tag memory during the inventory"/>
+                        <VBox spacing="4">
+                            <Label labelFor="$readBankBox" styleClass="help" text="Bank"/>
+                            <ComboBox fx:id="readBankBox" prefWidth="110"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$readAddressSpinner" styleClass="help" text="Word address"/>
+                            <Spinner fx:id="readAddressSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$readCountSpinner" styleClass="help" text="Word count"/>
+                            <Spinner fx:id="readCountSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                    </FlowPane>
+                </Tab>
+                <Tab text="RSSI and timeouts">
+                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                        <VBox spacing="4">
+                            <Label labelFor="$inventoryMinSpinner" styleClass="help" text="Inventory min (dBm)"/>
+                            <Spinner fx:id="inventoryMinSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$inventoryMaxSpinner" styleClass="help" text="Inventory max (dBm)"/>
+                            <Spinner fx:id="inventoryMaxSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$readMinSpinner" styleClass="help" text="Read min (dBm)"/>
+                            <Spinner fx:id="readMinSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$readMaxSpinner" styleClass="help" text="Read max (dBm)"/>
+                            <Spinner fx:id="readMaxSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$writeMinSpinner" styleClass="help" text="Write min (dBm)"/>
+                            <Spinner fx:id="writeMinSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$writeMaxSpinner" styleClass="help" text="Write max (dBm)"/>
+                            <Spinner fx:id="writeMaxSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$readTimeoutSpinner" styleClass="help" text="Read timeout (ms)"/>
+                            <Spinner fx:id="readTimeoutSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label labelFor="$writeTimeoutSpinner" styleClass="help" text="Write timeout (ms)"/>
+                            <Spinner fx:id="writeTimeoutSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                        <Label styleClass="help" text="The reader ignores tags outside the limits. 0 means no limit."/>
+                    </FlowPane>
+                </Tab>
+                <Tab text="Power save">
+                    <FlowPane hgap="12" styleClass="settings-page" vgap="12">
+                        <VBox spacing="4">
+                            <Label labelFor="$powerSaveBox" styleClass="help" text="Pauses in the inventory"/>
+                            <ComboBox fx:id="powerSaveBox" prefWidth="240"/>
+                        </VBox>
+                        <VBox fx:id="sleepPane" spacing="4">
+                            <Label labelFor="$sleepSpinner" styleClass="help" text="Sleep after (ms), 0 for never"/>
+                            <Spinner fx:id="sleepSpinner" editable="true" prefWidth="100"/>
+                        </VBox>
+                    </FlowPane>
+                </Tab>
+            </tabs>
+        </TabPane>
+        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="settings-actions">
+            <Button fx:id="applyButton" onAction="#apply" styleClass="primary" text="Apply to reader">
+                <graphic><FontIcon iconLiteral="fas-save"/></graphic>
+            </Button>
+            <Button fx:id="storeButton" onAction="#store" text="Store to flash">
+                <graphic><FontIcon iconLiteral="fas-hdd"/></graphic>
+            </Button>
+            <Button fx:id="resetButton" onAction="#resetToFactory" styleClass="outline-danger" text="Factory reset">
+                <graphic><FontIcon iconLiteral="fas-undo"/></graphic>
+            </Button>
+            <Label fx:id="messageLabel" wrapText="true"/>
+        </HBox>
+    </VBox>
+</VBox>

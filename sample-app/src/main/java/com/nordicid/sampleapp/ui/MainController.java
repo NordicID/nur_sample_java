@@ -20,7 +20,7 @@ import java.util.List;
 /** The main window: the header, the sidebar, the tabs and the status bar. */
 public class MainController {
     /** Selects the dark colours in {@code brady.css}. */
-    private static final String DARK_THEME = "dark";
+    static final String DARK_THEME = "dark";
 
     @FXML
     private Parent root;

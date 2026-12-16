@@ -16,39 +16,42 @@
 <HBox spacing="16" styleClass="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.nordicid.sampleapp.ui.InventoryController">
     <VBox spacing="12" HBox.hgrow="ALWAYS">
-        <HBox fx:id="controls" alignment="BOTTOM_LEFT" spacing="12">
-            <HBox fx:id="setupControls" spacing="12">
-                <VBox spacing="4">
-                    <Label labelFor="$qBox" styleClass="help" text="Q"/>
-                    <ComboBox fx:id="qBox" prefWidth="80"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label labelFor="$sessionBox" styleClass="help" text="Session"/>
-                    <ComboBox fx:id="sessionBox" prefWidth="80"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label labelFor="$roundsBox" styleClass="help" text="Rounds"/>
-                    <ComboBox fx:id="roundsBox" prefWidth="80"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label labelFor="$targetBox" styleClass="help" text="Target"/>
-                    <ComboBox fx:id="targetBox" prefWidth="80"/>
-                </VBox>
+        <VBox fx:id="readerPane" spacing="12">
+            <fx:include fx:id="settings" source="settings.fxml"/>
+            <HBox alignment="BOTTOM_LEFT" spacing="12">
+                <HBox fx:id="setupControls" spacing="12">
+                    <VBox spacing="4">
+                        <Label labelFor="$qBox" styleClass="help" text="Q"/>
+                        <ComboBox fx:id="qBox" prefWidth="80"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label labelFor="$sessionBox" styleClass="help" text="Session"/>
+                        <ComboBox fx:id="sessionBox" prefWidth="80"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label labelFor="$roundsBox" styleClass="help" text="Rounds"/>
+                        <ComboBox fx:id="roundsBox" prefWidth="80"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label labelFor="$targetBox" styleClass="help" text="Target"/>
+                        <ComboBox fx:id="targetBox" prefWidth="80"/>
+                    </VBox>
+                </HBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="onceButton" onAction="#runOnce" text="Single">
+                    <graphic><FontIcon iconLiteral="fas-bolt"/></graphic>
+                </Button>
+                <Button fx:id="startButton" onAction="#start" styleClass="primary" text="Start scan">
+                    <graphic><FontIcon iconLiteral="fas-play"/></graphic>
+                </Button>
+                <Button fx:id="stopButton" onAction="#stop" styleClass="outline-danger" text="Stop scan">
+                    <graphic><FontIcon iconLiteral="fas-stop"/></graphic>
+                </Button>
+                <Button onAction="#clear" text="Clear">
+                    <graphic><FontIcon iconLiteral="fas-trash"/></graphic>
+                </Button>
             </HBox>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="onceButton" onAction="#runOnce" text="Single">
-                <graphic><FontIcon iconLiteral="fas-bolt"/></graphic>
-            </Button>
-            <Button fx:id="startButton" onAction="#start" styleClass="primary" text="Start scan">
-                <graphic><FontIcon iconLiteral="fas-play"/></graphic>
-            </Button>
-            <Button fx:id="stopButton" onAction="#stop" styleClass="outline-danger" text="Stop scan">
-                <graphic><FontIcon iconLiteral="fas-stop"/></graphic>
-            </Button>
-            <Button onAction="#clear" text="Clear">
-                <graphic><FontIcon iconLiteral="fas-trash"/></graphic>
-            </Button>
-        </HBox>
+        </VBox>
         <Label fx:id="problemLabel" styleClass="problem" wrapText="true"/>
         <HBox alignment="CENTER_LEFT" spacing="16">
             <Label fx:id="summaryLabel" styleClass="help"/>
