@@ -270,10 +270,9 @@ public class InventoryController {
 
     private void inspect(TagRecord tag) {
         // The commands for the tag would have to share the radio with the inventory.
-        service.setTriggerEnabled(false);
-        service.stop();
+        service.pause();
         TagController.open(table, session, tag, model::remove);
-        service.setTriggerEnabled(true);
+        service.resume();
         refresh();
     }
 

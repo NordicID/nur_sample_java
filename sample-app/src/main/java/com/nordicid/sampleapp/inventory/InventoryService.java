@@ -32,11 +32,14 @@ public final class InventoryService {
 
     private volatile List<TagFilter> filters = List.of();
     private volatile boolean triggerEnabled = true;
+    private volatile boolean paused;
     /** The reader of the running stream. The events need it, and come on another thread. */
     private volatile NurApi streamApi;
     private boolean running;
     /** The running stream has filters. It has other commands than one without. */
     private boolean filtered;
+    /** The distance sensor has started the running stream. Only then may the sensor end it. */
+    private boolean startedBySensor;
 
     public InventoryService(ReaderSession session, InventoryModel model) {
         this.session = session;
@@ -79,8 +82,30 @@ public final class InventoryService {
         triggerEnabled = enabled;
     }
 
+    /** Ends the inventory, and does not let the reader start it until {@link #resume}. */
+    public void pause() {
+        paused = true;
+        stop();
+    }
+
+    /** Lets the trigger and the distance sensor start the inventory again. This does not start it. */
+    public void resume() {
+        paused = false;
+    }
+
     /** Forgets the earlier tags and reads tags until {@link #stop}. Does nothing if that is already going on. */
     public void start() {
+        start(false);
+    }
+
+    /** Like {@link #start}, but also {@link #stopBySensor} can end this inventory. */
+    public void startBySensor() {
+        if (!paused) {
+            start(true);
+        }
+    }
+
+    private void start(boolean bySensor) {
         execute("The inventory did not start", api -> {
             if (running) {
                 return null;
@@ -91,6 +116,7 @@ public final class InventoryService {
             model.clear(now);
             model.start(fastId, now);
             running = true;
+            startedBySensor = bySensor;
             filtered = !filters.isEmpty();
             streamApi = api; // before the command, because the first event can come before it returns
             try {
@@ -110,8 +136,17 @@ public final class InventoryService {
 
     /** Ends the inventory. Does nothing if none is running. */
     public void stop() {
+        stop(false);
+    }
+
+    /** Ends the inventory only if the distance sensor has started it, and not the user. */
+    public void stopBySensor() {
+        stop(true);
+    }
+
+    private void stop(boolean bySensor) {
         execute("The inventory did not stop", api -> {
-            if (!running) {
+            if (!running || bySensor && !startedBySensor) {
                 return null;
             }
             endRun(); // first, so that a late event does not start the stream again
@@ -144,6 +179,13 @@ public final class InventoryService {
             publish();
             return null;
         });
+    }
+
+    /** Like {@link #runOnce}, but does nothing while the inventory is paused. */
+    public void runOnceBySensor() {
+        if (!paused) {
+            runOnce();
+        }
     }
 
     private void execute(String failure, Command<Void> command) {
@@ -198,7 +240,7 @@ public final class InventoryService {
 
     /** The trigger of a handheld reader runs the inventory for as long as it is pressed. */
     private void handleTrigger(NurEventIOChange event) {
-        if (triggerEnabled && event.source == AccessoryExtension.TRIGGER_SOURCE) {
+        if (triggerEnabled && !paused && event.source == AccessoryExtension.TRIGGER_SOURCE) {
             if (event.direction == 1) {
                 start();
             } else {
