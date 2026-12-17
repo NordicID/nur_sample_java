@@ -5,6 +5,7 @@ import com.nordicid.sampleapp.ui.MainController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -19,6 +20,10 @@ public class SampleApp extends Application {
         stage.setScene(new Scene(loader.load(), 1440, 900));
         loader.<MainController>getController().start(session);
 
+        for (int size : new int[] {16, 32, 48, 256}) { // the system selects the best one for each place
+            stage.getIcons().add(new Image(
+                    SampleApp.class.getResource("ui/icon-" + size + ".png").toExternalForm()));
+        }
         stage.setTitle("Brady Java sample application");
         stage.setMinWidth(1280);
         stage.setMinHeight(640);
