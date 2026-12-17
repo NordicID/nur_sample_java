@@ -33,7 +33,8 @@ The application searches for readers when it starts. Select **Connect** beside y
   others.
 - On Linux, your user needs access to the port. The [main README](../README.md#select-the-reader) tells how to get it.
 
-To work on the code, open the folder `sample-app` in your development environment as a Gradle project.
+To work on the code, open the folder `sample-app` in your development environment as a Gradle project. To start the
+application from there, run the class [Launcher](src/main/java/com/nordicid/sampleapp/Launcher.java).
 
 ## What it does
 
