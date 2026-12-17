@@ -34,14 +34,13 @@ public record ReaderDetails(String name, String serial, String firmware, String 
         static final Accessories NONE = new Accessories(false, false, false, false, BATTERY_UNKNOWN);
     }
 
-    static ReaderDetails read(NurApi api) throws Exception {
+    static ReaderDetails read(NurApi api, AccessoryExtension extension) throws Exception {
         NurRespReaderInfo info = api.getReaderInfo();
         NurRespDevCaps capabilities = api.getDeviceCaps();
         List<String> antennaNames = Arrays.stream(api.getAntennaMapping()).map(antenna -> antenna.name).toList();
 
         String name = info.name;
         Accessories accessories = Accessories.NONE;
-        AccessoryExtension extension = new AccessoryExtension(api);
         if (extension.isSupported()) {
             AccConfig missing = AccConfig.allocEmpty();
             missing.name = info.name;

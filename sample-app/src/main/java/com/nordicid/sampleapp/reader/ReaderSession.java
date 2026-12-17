@@ -1,5 +1,8 @@
 package com.nordicid.sampleapp.reader;
 
+import com.nordicid.nurapi.AccBarcodeResult;
+import com.nordicid.nurapi.AccSensorRangeData;
+import com.nordicid.nurapi.AccessoryExtension;
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurApiTransport;
 import com.nordicid.nurapi.NurEventIOChange;
@@ -35,9 +38,12 @@ public final class ReaderSession implements AutoCloseable {
             Executors.newSingleThreadScheduledExecutor(task -> new Thread(task, "reader"));
     private final List<Consumer<ReaderStatus>> statusListeners = new CopyOnWriteArrayList<>();
     private final List<ReaderEvents> eventListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> closingListeners = new CopyOnWriteArrayList<>();
 
     /** The connected reader, or null. */
     private NurApi api;
+    /** The accessories of the connected reader, or null. */
+    private AccessoryExtension accessories;
     private ReaderAddress address;
     private boolean autoReconnect = true;
     /** The next attempt to connect again, or null. */
@@ -60,6 +66,14 @@ public final class ReaderSession implements AutoCloseable {
         eventListeners.add(listener);
     }
 
+    /**
+     * Adds a listener that is called before the user closes a connection. The commands that it gives still reach
+     * the reader. It is called on the thread that closes the connection, so it must return quickly.
+     */
+    public void addClosingListener(Runnable listener) {
+        closingListeners.add(listener);
+    }
+
     /** Selects if a lost connection is opened again. Switching it off also ends the attempts that are going on. */
     public void setAutoReconnect(boolean enabled) {
         post(() -> {
@@ -73,6 +87,7 @@ public final class ReaderSession implements AutoCloseable {
 
     /** Connects to a reader. If another one is connected, that connection is closed first. */
     public void connect(ReaderAddress newAddress) {
+        closingListeners.forEach(Runnable::run);
         post(() -> {
             closeReader();
             address = newAddress;
@@ -86,6 +101,7 @@ public final class ReaderSession implements AutoCloseable {
     }
 
     public void disconnect() {
+        closingListeners.forEach(Runnable::run);
         post(() -> {
             closeReader();
             publish(State.DISCONNECTED, null);
@@ -123,9 +139,26 @@ public final class ReaderSession implements AutoCloseable {
         return result;
     }
 
+    /** Something to do with the accessories of the connected reader. */
+    @FunctionalInterface
+    public interface AccessoryCommand<T> {
+        T run(AccessoryExtension accessories) throws Exception;
+    }
+
+    /**
+     * Runs a command for the accessories, in the same way as {@link #run}.
+     *
+     * <p>Do not create an {@link AccessoryExtension} in a command of your own. NurApi sends the events of the
+     * accessories only to the newest one.
+     */
+    public <T> CompletableFuture<T> runAccessory(AccessoryCommand<T> command) {
+        return run(connected -> command.run(accessories));
+    }
+
     /** Disconnects and ends the worker thread. The program can end only after that, but this does not wait for it. */
     @Override
     public void close() {
+        closingListeners.forEach(Runnable::run);
         post(() -> {
             closeReader();
             worker.shutdown();
@@ -150,6 +183,7 @@ public final class ReaderSession implements AutoCloseable {
         newApi.setListener(new ReaderEvents() {
             @Override
             public void disconnectedEvent() {
+                eventListeners.forEach(ReaderEvents::disconnectedEvent);
                 post(() -> connectionLost(newApi));
             }
 
@@ -168,17 +202,32 @@ public final class ReaderSession implements AutoCloseable {
                 eventListeners.forEach(listener -> listener.IOChangeEvent(event));
             }
         });
+        AccessoryExtension newAccessories = new AccessoryExtension(newApi);
+        ReaderEvents accessoryEvents = new ReaderEvents() {
+            @Override
+            public void onBarcodeResult(AccBarcodeResult result) {
+                eventListeners.forEach(listener -> listener.onBarcodeResult(result));
+            }
+
+            @Override
+            public void onRangeData(AccSensorRangeData event) {
+                eventListeners.forEach(listener -> listener.onRangeData(event));
+            }
+        };
+        newAccessories.registerBarcodeResultListener(accessoryEvents);
+        newAccessories.registerSensorEventListener(accessoryEvents);
         ReaderDetails details;
         try {
             // newApi.connect() would do this too, but it does not tell why the transport failed.
             transport.connect();
             newApi.connect();
-            details = ReaderDetails.read(newApi);
+            details = ReaderDetails.read(newApi, newAccessories);
         } catch (Exception | LinkageError e) {
             newApi.dispose();
             throw e;
         }
         api = newApi;
+        accessories = newAccessories;
         publish(new ReaderStatus(State.CONNECTED, address, details, null));
     }
 
@@ -190,6 +239,7 @@ public final class ReaderSession implements AutoCloseable {
         }
         NurApi closing = api;
         api = null;
+        accessories = null;
         try {
             closing.disconnect(); // also stops streams, which dispose() does not do
         } catch (Exception e) {

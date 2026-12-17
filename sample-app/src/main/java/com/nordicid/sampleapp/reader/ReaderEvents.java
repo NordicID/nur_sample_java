@@ -1,5 +1,10 @@
 package com.nordicid.sampleapp.reader;
 
+import com.nordicid.nurapi.AccBarcodeResult;
+import com.nordicid.nurapi.AccBarcodeResultListener;
+import com.nordicid.nurapi.AccSensorChanged;
+import com.nordicid.nurapi.AccSensorEventListener;
+import com.nordicid.nurapi.AccSensorRangeData;
 import com.nordicid.nurapi.NurApiListener;
 import com.nordicid.nurapi.NurEventAutotune;
 import com.nordicid.nurapi.NurEventClientInfo;
@@ -16,15 +21,16 @@ import com.nordicid.nurapi.NurEventTraceTag;
 import com.nordicid.nurapi.NurEventTriggeredRead;
 
 /**
- * A listener that ignores all events. A subclass overrides only the events that it needs.
+ * A listener that ignores all events of the reader and its accessories. A subclass overrides only the events that
+ * it needs.
  *
- * <p>{@link NurApiListener} has no default methods, so without this class every listener would need
- * all 20 of them. You can copy it into your own application.
+ * <p>The interfaces of NurApi have no default methods, so without this class every listener would need
+ * all of them. You can copy it into your own application.
  *
  * <p>NurApi calls these methods one at a time from a thread of its own. The next event waits until
  * the method returns, so return quickly.
  */
-public class ReaderEvents implements NurApiListener {
+public class ReaderEvents implements NurApiListener, AccBarcodeResultListener, AccSensorEventListener {
     @Override public void logEvent(int level, String text) { }
     @Override public void connectedEvent() { }
     @Override public void disconnectedEvent() { }
@@ -45,4 +51,8 @@ public class ReaderEvents implements NurApiListener {
     @Override public void autotuneEvent(NurEventAutotune event) { }
     @Override public void tagTrackingScanEvent(NurEventTagTrackingData event) { }
     @Override public void tagTrackingChangeEvent(NurEventTagTrackingChange event) { }
+
+    @Override public void onBarcodeResult(AccBarcodeResult result) { }
+    @Override public void onSensorChanged(AccSensorChanged event) { }
+    @Override public void onRangeData(AccSensorRangeData event) { }
 }
