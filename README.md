@@ -4,6 +4,9 @@ Small console programs that show how to use Nordic ID UHF RFID readers with
 [NurApi](https://nordicid.github.io/nur_nurapi_java/), the Java library for readers with a NUR module.
 Each sample is one class with comments that explain the steps.
 
+To see NurApi in a whole program, look at the [Brady Java sample application](sample-app). It has a window, and uses
+also the barcode reader and the distance sensor of handheld readers.
+
 ## Run a sample
 
 You need a JDK, version 17 or later, and a reader on USB, on a serial port or in the network.

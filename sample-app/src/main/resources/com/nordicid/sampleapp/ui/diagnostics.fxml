@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.nordicid.sampleapp.ui.DiagnosticsController">
+    <Label fx:id="offlineLabel" styleClass="help" text="Connect a reader to see its diagnostics."/>
+    <ScrollPane fx:id="content" fitToWidth="true" hbarPolicy="NEVER" styleClass="edge-to-edge">
+        <VBox spacing="16" styleClass="pane">
+            <VBox styleClass="card">
+                <Label maxWidth="Infinity" styleClass="card-header" text="Quick actions"/>
+                <HBox alignment="CENTER_LEFT" spacing="8" styleClass="card-body">
+                    <Button onAction="#ping" text="Ping">
+                        <graphic><FontIcon iconLiteral="fas-stethoscope"/></graphic>
+                    </Button>
+                    <Button fx:id="beepButton" onAction="#beep" text="Beep">
+                        <graphic><FontIcon iconLiteral="fas-volume-up"/></graphic>
+                    </Button>
+                    <Button fx:id="vibrateButton" onAction="#vibrate" text="Vibrate">
+                        <graphic><FontIcon iconLiteral="fas-mobile-alt"/></graphic>
+                    </Button>
+                    <Button onAction="#restart" styleClass="outline-danger" text="Restart">
+                        <graphic><FontIcon iconLiteral="fas-redo"/></graphic>
+                    </Button>
+                    <Button fx:id="powerOffButton" onAction="#powerOff" styleClass="outline-danger" text="Power off">
+                        <graphic><FontIcon iconLiteral="fas-power-off"/></graphic>
+                    </Button>
+                    <Label fx:id="actionMessage" styleClass="help" wrapText="true"/>
+                </HBox>
+            </VBox>
+
+            <HBox spacing="16">
+                <VBox prefWidth="400" spacing="16" HBox.hgrow="ALWAYS">
+                    <VBox fx:id="healthCard" styleClass="card">
+                        <Label maxWidth="Infinity" styleClass="card-header" text="System health"/>
+                        <GridPane fx:id="healthGrid" styleClass="details"/>
+                    </VBox>
+                    <fx:include fx:id="gpio" source="gpio.fxml"/>
+                </VBox>
+                <VBox prefWidth="400" spacing="16" HBox.hgrow="ALWAYS">
+                    <VBox styleClass="card">
+                        <Label maxWidth="Infinity" styleClass="card-header" text="Device info"/>
+                        <GridPane fx:id="deviceGrid" styleClass="details"/>
+                    </VBox>
+                    <VBox fx:id="batteryCard" styleClass="card">
+                        <Label maxWidth="Infinity" styleClass="card-header" text="Battery"/>
+                        <GridPane fx:id="batteryGrid" styleClass="details"/>
+                    </VBox>
+                </VBox>
+            </HBox>
+
+            <fx:include fx:id="keyboardMode" source="keyboard-mode.fxml"/>
+            <fx:include fx:id="radioTest" source="radio-test.fxml"/>
+        </VBox>
+    </ScrollPane>
+</StackPane>

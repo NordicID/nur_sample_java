@@ -2,7 +2,6 @@ package com.nordicid.samples.common;
 
 import com.nordicid.nurapi.NurApiListener;
 import com.nordicid.nurapi.NurEventAutotune;
-import com.nordicid.nurapi.NurEventClientInfo;
 import com.nordicid.nurapi.NurEventDeviceInfo;
 import com.nordicid.nurapi.NurEventEpcEnum;
 import com.nordicid.nurapi.NurEventFrequencyHop;
@@ -38,11 +37,14 @@ public class ReaderEvents implements NurApiListener {
     @Override public void debugMessageEvent(String event) { }
     @Override public void programmingProgressEvent(NurEventProgrammingProgress event) { }
     @Override public void deviceSearchEvent(NurEventDeviceInfo event) { }
-    @Override public void clientConnectedEvent(NurEventClientInfo event) { }
-    @Override public void clientDisconnectedEvent(NurEventClientInfo event) { }
     @Override public void nxpEasAlarmEvent(NurEventNxpAlarm event) { }
     @Override public void epcEnumEvent(NurEventEpcEnum event) { }
     @Override public void autotuneEvent(NurEventAutotune event) { }
     @Override public void tagTrackingScanEvent(NurEventTagTrackingData event) { }
     @Override public void tagTrackingChangeEvent(NurEventTagTrackingChange event) { }
+
+    // NurApi never calls these two any more, but a listener must still have them. The event has its full name here,
+    // because Java 8 would warn about an import of a deprecated class.
+    @Deprecated @Override public void clientConnectedEvent(com.nordicid.nurapi.NurEventClientInfo event) { }
+    @Deprecated @Override public void clientDisconnectedEvent(com.nordicid.nurapi.NurEventClientInfo event) { }
 }

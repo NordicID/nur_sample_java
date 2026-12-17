@@ -1,0 +1,2 @@
+// A build of its own, so that the tasks of the console samples in the parent folder do not start this application.
+rootProject.name = 'brady-java-sample-application'

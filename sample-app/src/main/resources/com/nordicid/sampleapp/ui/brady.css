@@ -1,0 +1,567 @@
+/*
+ * The Brady look of the application. The colours that change with the theme are defined first, and the style
+ * class "dark" on the root selects the dark ones. The header is dark in both themes, so its white is fixed.
+ */
+
+.root {
+    -brady-navy: #012169;
+    -brady-navy-hover: #324c86;
+    -brady-navy-tint: #dce9f4;
+    -header-bg: #012169;
+    -surface: #ffffff;
+    -surface-soft: #fcfcfc;
+    -page-bg: #f4f5f7;
+    -border-subtle: #e2e4e9;
+    -border-strong: #d0d2d8;
+    -fg-primary: #1a1a2e;
+    -fg-secondary: #5a5f72;
+    -fg-on-navy: #ffffff;
+    -danger: #dc3545;
+    -fg-on-danger: #ffffff;
+    -success-soft-bg: #ecfdf5;
+    -success-soft-fg: #065f46;
+    -success-soft-bd: #a7f3d0;
+    -warning-soft-bg: #fffbeb;
+    -warning-soft-fg: #92400e;
+    -warning-soft-bd: #fde68a;
+    -danger-soft-bg: #fef2f2;
+    -danger-soft-fg: #991b1b;
+    -danger-soft-bd: #fecaca;
+    -info-soft-bg: #eff6ff;
+    -info-soft-fg: #1e40af;
+    -info-soft-bd: #bfdbfe;
+    -line-1: #012169;
+    -line-2: #c2410c;
+    -line-3: #0f766e;
+    -line-4: #7e22ce;
+
+    /* The standard style sheet of JavaFX derives the colours of its controls from these. */
+    -fx-base: -surface;
+    -fx-background: -page-bg;
+    -fx-control-inner-background: -surface;
+    -fx-accent: -brady-navy;
+    -fx-focus-color: -brady-navy;
+    -fx-faint-focus-color: transparent;
+    -fx-text-base-color: -fg-primary;
+    -fx-text-background-color: -fg-primary;
+
+    -fx-font-family: "Segoe UI", "Helvetica Neue", "Noto Sans", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.root.dark {
+    -brady-navy: #7aa0e8;
+    -brady-navy-hover: #a6bfef;
+    -brady-navy-tint: #1b2a47;
+    -header-bg: #061338;
+    -surface: #14171f;
+    -surface-soft: #1d2230;
+    -page-bg: #0a0c12;
+    -border-subtle: #262b39;
+    -border-strong: #353b4d;
+    -fg-primary: #e7e9f0;
+    -fg-secondary: #a8adbe;
+    -fg-on-navy: #0a0c12;
+    -danger: #ef4444;
+    -fg-on-danger: #0a0c12;
+    -success-soft-bg: #0f2a1f;
+    -success-soft-fg: #6ee7b7;
+    -success-soft-bd: #1f4d3a;
+    -warning-soft-bg: #2a1f0a;
+    -warning-soft-fg: #fbbf24;
+    -warning-soft-bd: #54401a;
+    -danger-soft-bg: #2a1216;
+    -danger-soft-fg: #fca5a5;
+    -danger-soft-bd: #5a2329;
+    -info-soft-bg: #102036;
+    -info-soft-fg: #93c5fd;
+    -info-soft-bd: #1e3a5f;
+    -line-1: #7aa0e8;
+    -line-2: #fb923c;
+    -line-3: #2dd4bf;
+    -line-4: #c084fc;
+}
+
+/* Text */
+
+.help {
+    -fx-text-fill: -fg-secondary;
+    -fx-font-size: 12px;
+}
+
+.problem {
+    -fx-text-fill: -danger-soft-fg;
+}
+
+.mono {
+    -fx-font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
+}
+
+.big-value {
+    -fx-font-size: 26px;
+    -fx-text-fill: -brady-navy;
+}
+
+.tag-epc {
+    -fx-font-size: 16px;
+    -fx-text-fill: -brady-navy;
+}
+
+/* Header and status bar */
+
+.header {
+    -fx-alignment: center-left;
+    -fx-background-color: -header-bg;
+    -fx-padding: 10 20;
+    -fx-spacing: 12;
+}
+
+.header-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.header .button, .connection-badge {
+    -fx-background-color: rgba(255, 255, 255, 0.15);
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-border-radius: 20;
+    -fx-text-fill: white;
+}
+
+.connection-badge {
+    -fx-font-size: 12px;
+    -fx-padding: 5 12;
+}
+
+.header .button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.25);
+}
+
+.header .button:focus-visible {
+    -fx-border-color: transparent, white;
+    -fx-border-radius: 20, 22;
+}
+
+.header .button .ikonli-font-icon {
+    -fx-icon-color: white;
+}
+
+.status-bar {
+    -fx-alignment: center-left;
+    -fx-background-color: -surface;
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-padding: 5 16;
+}
+
+.status-bar .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fg-secondary;
+}
+
+/* Sidebar */
+
+.sidebar {
+    -fx-background: -surface;
+    -fx-border-color: transparent -border-subtle transparent transparent;
+}
+
+.sidebar-content {
+    -fx-padding: 16;
+    -fx-spacing: 16;
+}
+
+/* Cards */
+
+.card {
+    -fx-background-color: -surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 8;
+}
+
+/* The navy stripe on the left edge is the first background, and the others cover the rest of it. */
+.card-header {
+    -fx-background-color: -brady-navy, -border-subtle, -surface;
+    -fx-background-insets: 0, 0 0 0 4, 0 0 1 4;
+    -fx-background-radius: 8 8 0 0, 0 8 0 0, 0 8 0 0;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 11 16 11 20;
+}
+
+.card-header, .card-header .label {
+    -fx-text-fill: -brady-navy;
+}
+
+.card-body {
+    -fx-padding: 16;
+    -fx-spacing: 12;
+}
+
+.details {
+    -fx-hgap: 16;
+    -fx-padding: 16;
+    -fx-vgap: 6;
+}
+
+/* Panes */
+
+.pane {
+    -fx-padding: 20 24;
+}
+
+.settings-bar {
+    -fx-padding: 8 16;
+}
+
+.settings-pages {
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-tab-max-height: 32;
+    -fx-tab-min-height: 32;
+}
+
+.settings-page {
+    -fx-background-color: -surface;
+    -fx-padding: 16;
+}
+
+.settings-actions {
+    -fx-border-color: -border-subtle transparent transparent transparent;
+    -fx-padding: 12 16;
+}
+
+.table-view {
+    -fx-background-color: -surface;
+    -fx-border-color: -border-subtle;
+    -fx-padding: 0;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-view .column-header-background, .table-view .column-header, .table-view .filler {
+    -fx-background-color: -surface;
+    -fx-border-color: transparent transparent -border-strong transparent;
+}
+
+.table-view .column-header .label {
+    -fx-alignment: center-left;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fg-secondary;
+}
+
+.table-row-cell {
+    -fx-background-color: -border-subtle, -surface;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: -surface;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -border-subtle, -brady-navy-tint;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-row-cell .table-cell {
+    -fx-text-fill: -fg-primary;
+}
+
+.progress-bar > .track {
+    -fx-background-color: -border-subtle;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: -brady-navy;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 3;
+}
+
+.chart {
+    -fx-padding: 0;
+}
+
+.chart-plot-background {
+    -fx-background-color: -surface;
+}
+
+.chart-series-line {
+    -fx-stroke: -brady-navy;
+    -fx-stroke-width: 2px;
+}
+
+/* JavaFX numbers the lines of a chart from 0 to 7, and then starts again. The second four are dashed. */
+.antenna-chart .default-color0, .antenna-chart .default-color4 {
+    -line: -line-1;
+}
+
+.antenna-chart .default-color1, .antenna-chart .default-color5 {
+    -line: -line-2;
+}
+
+.antenna-chart .default-color2, .antenna-chart .default-color6 {
+    -line: -line-3;
+}
+
+.antenna-chart .default-color3, .antenna-chart .default-color7 {
+    -line: -line-4;
+}
+
+.antenna-chart .chart-series-line {
+    -fx-stroke: -line;
+}
+
+.antenna-chart .default-color4, .antenna-chart .default-color5,
+.antenna-chart .default-color6, .antenna-chart .default-color7 {
+    -fx-stroke-dash-array: 6 4;
+}
+
+.antenna-chart .chart-legend-item-symbol {
+    -fx-background-color: -line;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
+}
+
+/* The first two lines of the distance chart are the limits. */
+.distance-chart .series0, .distance-chart .series1 {
+    -fx-stroke: -fg-secondary;
+    -fx-stroke-dash-array: 5 4;
+    -fx-stroke-width: 1px;
+}
+
+.axis, .axis-label {
+    -fx-text-fill: -fg-secondary;
+    -fx-tick-label-fill: -fg-secondary;
+}
+
+.chart-horizontal-grid-lines, .chart-vertical-grid-lines {
+    -fx-stroke: -border-subtle;
+}
+
+/* Tabs */
+
+.tab-pane {
+    -fx-tab-min-height: 40;
+    -fx-tab-max-height: 40;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 0 0 16;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: -border-subtle, -surface;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 0 16;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent -brady-navy transparent;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -fg-secondary;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label,
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: -brady-navy;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-font-weight: bold;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+.tab-pane:focus-visible > .tab-header-area > .headers-region > .tab:selected > .tab-container > .focus-indicator {
+    -fx-border-color: -brady-navy;
+    -fx-border-insets: 6 -8 6 -8;
+    -fx-border-radius: 4;
+}
+
+.settings-pages > .tab-header-area > .headers-region > .tab {
+    -fx-padding: 0 10;
+}
+
+/* Buttons. The plain button is the secondary one. */
+
+.button {
+    -fx-background-color: -surface-soft;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 6;
+    -fx-padding: 5 12;
+    -fx-text-fill: -brady-navy;
+}
+
+.button .ikonli-font-icon {
+    -fx-icon-color: -brady-navy;
+}
+
+.button.small {
+    -fx-font-size: 12px;
+    -fx-padding: 2 8;
+}
+
+.button:hover {
+    -fx-background-color: -border-subtle;
+    -fx-border-color: -border-strong;
+}
+
+.button.primary {
+    -fx-background-color: -brady-navy;
+    -fx-border-color: -brady-navy;
+    -fx-text-fill: -fg-on-navy;
+}
+
+.button.primary .ikonli-font-icon {
+    -fx-icon-color: -fg-on-navy;
+}
+
+.button.primary:hover {
+    -fx-background-color: -brady-navy-hover;
+    -fx-border-color: -brady-navy-hover;
+}
+
+.button.outline-danger {
+    -fx-background-color: transparent;
+    -fx-border-color: -danger;
+    -fx-text-fill: -danger;
+}
+
+.button.outline-danger .ikonli-font-icon {
+    -fx-icon-color: -danger;
+}
+
+.button.outline-danger:hover {
+    -fx-background-color: -danger;
+    -fx-text-fill: -fg-on-danger;
+}
+
+.button.outline-danger:hover .ikonli-font-icon {
+    -fx-icon-color: -fg-on-danger;
+}
+
+/* A second ring outside the button, because a navy border is not visible on a navy button. */
+.button:focus-visible, .button.primary:focus-visible, .button.outline-danger:focus-visible {
+    -fx-border-color: -surface, -brady-navy;
+    -fx-border-insets: 0, -2;
+    -fx-border-radius: 6, 8;
+    -fx-border-width: 1, 2;
+}
+
+/* Text fields, lists and check boxes */
+
+.text-input, .combo-box-base, .check-box > .box {
+    -fx-background-color: -surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -border-strong;
+    -fx-border-radius: 6;
+}
+
+.text-input {
+    -fx-highlight-text-fill: -fg-on-navy;
+    -fx-prompt-text-fill: -fg-secondary;
+}
+
+.check-box > .box {
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+}
+
+.check-box:selected > .box {
+    -fx-background-color: -brady-navy;
+    -fx-border-color: -brady-navy;
+}
+
+.check-box:selected > .box > .mark {
+    -fx-background-color: -fg-on-navy;
+}
+
+.text-input:focused, .combo-box-base:focused {
+    -fx-border-color: -brady-navy;
+    -fx-border-width: 2;
+    -fx-border-insets: -1;
+}
+
+.check-box:focus-visible > .box {
+    -fx-border-color: -surface, -brady-navy;
+    -fx-border-insets: 0, -2;
+    -fx-border-radius: 3, 5;
+    -fx-border-width: 1, 2;
+}
+
+/* The memory editor */
+
+.memory {
+    -fx-background: -surface;
+}
+
+.word {
+    -fx-alignment: center;
+    -fx-padding: 4 2;
+    -fx-pref-width: 56;
+}
+
+.word.changed {
+    -fx-background-color: -warning-soft-bg;
+    -fx-border-color: -warning-soft-fg;
+}
+
+/* Badges */
+
+.badge-success, .badge-warning, .badge-danger, .badge-info, .badge-secondary {
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-font-size: 12px;
+    -fx-padding: 2 9;
+}
+
+.badge-success {
+    -fx-background-color: -success-soft-bg;
+    -fx-border-color: -success-soft-bd;
+    -fx-text-fill: -success-soft-fg;
+}
+
+.badge-warning {
+    -fx-background-color: -warning-soft-bg;
+    -fx-border-color: -warning-soft-bd;
+    -fx-text-fill: -warning-soft-fg;
+}
+
+.badge-danger {
+    -fx-background-color: -danger-soft-bg;
+    -fx-border-color: -danger-soft-bd;
+    -fx-text-fill: -danger-soft-fg;
+}
+
+.badge-info {
+    -fx-background-color: -info-soft-bg;
+    -fx-border-color: -info-soft-bd;
+    -fx-text-fill: -info-soft-fg;
+}
+
+.badge-secondary {
+    -fx-background-color: -surface-soft;
+    -fx-border-color: -border-subtle;
+    -fx-text-fill: -fg-secondary;
+}

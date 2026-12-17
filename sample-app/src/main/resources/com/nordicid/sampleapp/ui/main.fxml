@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+
+<BorderPane fx:id="root" stylesheets="@brady.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.nordicid.sampleapp.ui.MainController">
+    <top>
+        <HBox styleClass="header">
+            <Label styleClass="header-title" text="Brady Java sample application"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="connectionBadge" styleClass="connection-badge"/>
+            <Button fx:id="themeButton" onAction="#switchTheme"/>
+        </HBox>
+    </top>
+
+    <left>
+        <fx:include fx:id="sidebar" source="sidebar.fxml"/>
+    </left>
+
+    <center>
+        <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE">
+            <Tab fx:id="inventoryTab" text="Inventory">
+                <fx:include fx:id="inventory" source="inventory.fxml"/>
+            </Tab>
+            <Tab fx:id="barcodeTab" text="Barcode">
+                <fx:include fx:id="barcode" source="barcode.fxml"/>
+            </Tab>
+            <Tab fx:id="distanceTab" text="Distance">
+                <fx:include fx:id="distance" source="distance.fxml"/>
+            </Tab>
+            <Tab fx:id="diagnosticsTab" text="Diagnostics">
+                <fx:include fx:id="diagnostics" source="diagnostics.fxml"/>
+            </Tab>
+            <Tab fx:id="eventLogTab" text="Event log">
+                <fx:include fx:id="eventLog" source="event-log.fxml"/>
+            </Tab>
+        </TabPane>
+    </center>
+
+    <bottom>
+        <HBox styleClass="status-bar">
+            <Label fx:id="statusLabel"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="sensorLabel"/>
+        </HBox>
+    </bottom>
+</BorderPane>
