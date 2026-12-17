@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<HBox spacing="16" styleClass="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.nordicid.sampleapp.ui.BarcodeController">
+    <VBox spacing="12" HBox.hgrow="ALWAYS">
+        <HBox alignment="BOTTOM_LEFT" spacing="12">
+            <VBox spacing="4">
+                <Label labelFor="$timeoutSpinner" styleClass="help" text="Timeout (ms)"/>
+                <Spinner fx:id="timeoutSpinner" editable="true" prefWidth="110"/>
+            </VBox>
+            <CheckBox fx:id="aimBox" onAction="#switchAimingLight" text="Aiming light">
+                <padding><Insets bottom="5"/></padding>
+            </CheckBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="readButton" onAction="#read" styleClass="primary" text="Read barcode">
+                <graphic><FontIcon iconLiteral="fas-barcode"/></graphic>
+            </Button>
+            <Button fx:id="cancelButton" onAction="#cancel" styleClass="outline-danger" text="Cancel">
+                <graphic><FontIcon iconLiteral="fas-stop"/></graphic>
+            </Button>
+        </HBox>
+
+        <VBox minHeight="-Infinity" styleClass="card">
+            <HBox alignment="CENTER_LEFT" styleClass="card-header">
+                <Label text="Last barcode"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="stateBadge"/>
+            </HBox>
+            <VBox styleClass="card-body">
+                <Label fx:id="lastBarcode" styleClass="mono, big-value" text="—" wrapText="true"/>
+                <Label fx:id="messageLabel" styleClass="help" wrapText="true"/>
+            </VBox>
+        </VBox>
+
+        <HBox alignment="CENTER_LEFT">
+            <Label text="Barcodes read"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button onAction="#clear" styleClass="small" text="Clear">
+                <graphic><FontIcon iconLiteral="fas-trash"/></graphic>
+            </Button>
+        </HBox>
+        <TableView fx:id="table" minHeight="80" VBox.vgrow="ALWAYS">
+            <placeholder><Label styleClass="help" text="No barcodes have been read."/></placeholder>
+        </TableView>
+    </VBox>
+
+    <VBox maxWidth="280" minWidth="280" spacing="16">
+        <VBox styleClass="card">
+            <Label maxWidth="Infinity" styleClass="card-header" text="Reader trigger"/>
+            <VBox styleClass="card-body">
+                <VBox spacing="4">
+                    <Label labelFor="$triggerBox" styleClass="help" text="While the trigger is pressed"/>
+                    <ComboBox fx:id="triggerBox" maxWidth="Infinity"/>
+                    <Label styleClass="help" text="Applies while this tab is open." wrapText="true"/>
+                </VBox>
+                <CheckBox fx:id="beepBox" selected="true" text="Beep after a read"/>
+                <CheckBox fx:id="vibrateBox" selected="true" text="Vibrate after a read"/>
+            </VBox>
+        </VBox>
+        <VBox styleClass="card">
+            <Label maxWidth="Infinity" styleClass="card-header" text="Barcode text"/>
+            <VBox spacing="4" styleClass="card-body">
+                <Label labelFor="$encodingBox" styleClass="help" text="Text encoding"/>
+                <ComboBox fx:id="encodingBox" maxWidth="Infinity"/>
+                <Label styleClass="help" wrapText="true"
+                       text="If a barcode has wrong characters, change this and read it again."/>
+            </VBox>
+        </VBox>
+    </VBox>
+</HBox>

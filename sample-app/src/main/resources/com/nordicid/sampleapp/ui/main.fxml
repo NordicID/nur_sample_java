@@ -31,14 +31,10 @@
                 <fx:include fx:id="inventory" source="inventory.fxml"/>
             </Tab>
             <Tab fx:id="barcodeTab" text="Barcode">
-                <StackPane>
-                    <Label styleClass="help" text="No barcode has been read."/>
-                </StackPane>
+                <fx:include fx:id="barcode" source="barcode.fxml"/>
             </Tab>
             <Tab fx:id="distanceTab" text="Distance">
-                <StackPane>
-                    <Label styleClass="help" text="No distance has been measured."/>
-                </StackPane>
+                <fx:include fx:id="distance" source="distance.fxml"/>
             </Tab>
             <Tab fx:id="diagnosticsTab" text="Diagnostics">
                 <StackPane>
@@ -56,6 +52,8 @@
     <bottom>
         <HBox styleClass="status-bar">
             <Label fx:id="statusLabel"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="sensorLabel"/>
         </HBox>
     </bottom>
 </BorderPane>

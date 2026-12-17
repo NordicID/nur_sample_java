@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<HBox spacing="16" styleClass="pane" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.nordicid.sampleapp.ui.DistanceController">
+    <VBox spacing="12" HBox.hgrow="ALWAYS">
+        <VBox minHeight="-Infinity" styleClass="card">
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="card-header">
+                <Label text="Distance"/>
+                <Label fx:id="stateBadge"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="onceButton" onAction="#measureOnce" styleClass="small" text="Measure once">
+                    <graphic><FontIcon iconLiteral="fas-crosshairs"/></graphic>
+                </Button>
+                <Button fx:id="startButton" onAction="#startStreaming" styleClass="small, primary"
+                        text="Measure continuously">
+                    <graphic><FontIcon iconLiteral="fas-play"/></graphic>
+                </Button>
+                <Button fx:id="stopButton" onAction="#stopStreaming" styleClass="small, outline-danger" text="Stop">
+                    <graphic><FontIcon iconLiteral="fas-stop"/></graphic>
+                </Button>
+            </HBox>
+            <VBox styleClass="card-body">
+                <Label fx:id="distanceLabel" styleClass="mono, big-value" text="—"/>
+                <LineChart fx:id="chart" animated="false" createSymbols="false" legendVisible="false" minHeight="200"
+                           prefHeight="240" styleClass="distance-chart">
+                    <xAxis><NumberAxis fx:id="timeAxis" autoRanging="false" label="Time (s)" tickUnit="5"/></xAxis>
+                    <yAxis>
+                        <NumberAxis fx:id="distanceAxis" autoRanging="false" label="Distance (mm)" tickUnit="500"/>
+                    </yAxis>
+                </LineChart>
+            </VBox>
+        </VBox>
+
+        <HBox alignment="CENTER_LEFT">
+            <Label text="Detections"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button onAction="#clear" styleClass="small" text="Clear">
+                <graphic><FontIcon iconLiteral="fas-trash"/></graphic>
+            </Button>
+        </HBox>
+        <TableView fx:id="table" minHeight="80" VBox.vgrow="ALWAYS">
+            <placeholder><Label styleClass="help" text="No object has been detected."/></placeholder>
+        </TableView>
+    </VBox>
+
+    <VBox maxWidth="280" minWidth="280" spacing="16">
+        <VBox styleClass="card">
+            <Label maxWidth="Infinity" styleClass="card-header" text="Detection limits"/>
+            <VBox styleClass="card-body">
+                <VBox spacing="4">
+                    <Label labelFor="$nearSpinner" styleClass="help" text="Object detected below (mm)"/>
+                    <Spinner fx:id="nearSpinner" editable="true" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="4">
+                    <Label labelFor="$goneSpinner" styleClass="help" text="Object gone above (mm)"/>
+                    <Spinner fx:id="goneSpinner" editable="true" maxWidth="Infinity"/>
+                </VBox>
+                <Button onAction="#applyLimits" styleClass="primary" text="Apply"/>
+                <Label fx:id="limitsMessage" styleClass="help" wrapText="true"
+                       text="The reader gets its earlier settings back when you disconnect or leave this tab."/>
+            </VBox>
+        </VBox>
+        <VBox styleClass="card">
+            <Label maxWidth="Infinity" styleClass="card-header" text="Action"/>
+            <VBox spacing="4" styleClass="card-body">
+                <Label labelFor="$actionBox" styleClass="help" text="When an object is detected"/>
+                <ComboBox fx:id="actionBox" maxWidth="Infinity"/>
+                <Label styleClass="help" wrapText="true"
+                       text="Works while another tab is open too. An inventory that the sensor has started ends when the object is gone."/>
+            </VBox>
+        </VBox>
+    </VBox>
+</HBox>

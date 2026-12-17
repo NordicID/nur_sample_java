@@ -34,6 +34,10 @@ public class MainController {
     @FXML
     private InventoryController inventoryController;
     @FXML
+    private BarcodeController barcodeController;
+    @FXML
+    private DistanceController distanceController;
+    @FXML
     private TabPane tabPane;
     @FXML
     private Tab inventoryTab;
@@ -47,6 +51,8 @@ public class MainController {
     private Tab eventLogTab;
     @FXML
     private Label statusLabel;
+    @FXML
+    private Label sensorLabel;
 
     @FXML
     private void initialize() {
@@ -60,7 +66,15 @@ public class MainController {
         session.addStatusListener(status -> Platform.runLater(() -> show(status)));
         sidebarController.start(session);
         InventoryModel model = new InventoryModel();
-        inventoryController.start(session, model, new InventoryService(session, model));
+        InventoryService inventory = new InventoryService(session, model);
+        inventoryController.start(session, model, inventory);
+        barcodeController.start(session, inventory);
+        distanceController.start(session, inventory);
+        sensorLabel.textProperty().bind(distanceController.backgroundUse());
+        tabPane.getSelectionModel().selectedItemProperty().addListener((property, before, tab) -> {
+            barcodeController.setOpen(tab == barcodeTab);
+            distanceController.setOpen(tab == distanceTab);
+        });
     }
 
     private void show(ReaderStatus status) {
@@ -68,8 +82,10 @@ public class MainController {
         connectionBadge.setText(status.isConnected() ? state + " — " + status.details().name() : state);
         statusLabel.setText(status.isConnected() ? status.address().text() : "No reader connected");
         sidebarController.show(status);
-        showTabs(status);
         inventoryController.show(status);
+        barcodeController.show(status);
+        distanceController.show(status);
+        showTabs(status); // last, because hiding a tab closes its pane
     }
 
     /** Shows only the tabs that the reader has a use for. */

@@ -89,6 +89,11 @@
     -fx-font-family: "Consolas", "Menlo", "DejaVu Sans Mono", monospace;
 }
 
+.big-value {
+    -fx-font-size: 26px;
+    -fx-text-fill: -brady-navy;
+}
+
 .tag-epc {
     -fx-font-size: 16px;
     -fx-text-fill: -brady-navy;
@@ -279,6 +284,13 @@
 .chart-series-line {
     -fx-stroke: -brady-navy;
     -fx-stroke-width: 2px;
+}
+
+/* The first two lines of the distance chart are the limits. */
+.distance-chart .series0, .distance-chart .series1 {
+    -fx-stroke: -fg-secondary;
+    -fx-stroke-dash-array: 5 4;
+    -fx-stroke-width: 1px;
 }
 
 .axis, .axis-label {

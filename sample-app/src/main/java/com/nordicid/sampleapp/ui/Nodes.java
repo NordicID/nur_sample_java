@@ -1,11 +1,16 @@
 package com.nordicid.sampleapp.ui;
 
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.layout.GridPane;
 import javafx.util.converter.IntegerStringConverter;
+
+import java.util.function.Function;
 
 /** Small helpers that several parts of the window use. */
 final class Nodes {
@@ -42,6 +47,14 @@ final class Nodes {
         Label valueLabel = new Label(value);
         grid.addRow(grid.getRowCount(), helpLabel(name), valueLabel);
         return valueLabel;
+    }
+
+    /** Adds a column to a table whose rows do not change. */
+    static <R> void addColumn(TableView<R> table, String title, double width, Function<R, Object> value) {
+        TableColumn<R, Object> column = new TableColumn<>(title);
+        column.setPrefWidth(width);
+        column.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(value.apply(cell.getValue())));
+        table.getColumns().add(column);
     }
 
     /** Sets the limits of a spinner, and makes it ignore text that is not a number. */

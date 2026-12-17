@@ -8,7 +8,6 @@ import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
-import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.util.Duration;
@@ -104,23 +103,6 @@ final class SignalMonitor {
         averageValue.setText(any ? Math.round(statistics.getAverage()) + " dBm" : "");
         minValue.setText(any ? statistics.getMin() + " dBm" : "");
         maxValue.setText(any ? statistics.getMax() + " dBm" : "");
-        chart.getData().setAll(lines());
-    }
-
-    /** A line chart cannot have gaps, so each part without a gap is a line of its own. */
-    private List<XYChart.Series<Number, Number>> lines() {
-        List<XYChart.Series<Number, Number>> lines = new ArrayList<>();
-        boolean newLine = true;
-        for (int i = 0; i < measurements.size(); i++) {
-            Integer rssi = measurements.get(i);
-            if (rssi != null) {
-                if (newLine) {
-                    lines.add(new XYChart.Series<>());
-                }
-                lines.get(lines.size() - 1).getData().add(new XYChart.Data<>(i, rssi));
-            }
-            newLine = rssi == null;
-        }
-        return lines;
+        chart.getData().setAll(ChartLines.of(measurements, 1));
     }
 }
