@@ -2,6 +2,7 @@ package com.nordicid.sampleapp.accessory;
 
 import com.nordicid.nurapi.AccBarcodeResult;
 import com.nordicid.nurapi.AccessoryExtension;
+import com.nordicid.nurapi.NurApiErrors;
 import com.nordicid.sampleapp.reader.ReaderEvents;
 import com.nordicid.sampleapp.reader.ReaderSession;
 
@@ -44,7 +45,14 @@ public final class BarcodeService {
 
             @Override
             public void disconnectedEvent() {
-                cancel(); // no result can come any more
+                AccBarcodeResult ended = new AccBarcodeResult(); // the reader cannot send one any more
+                ended.status = NurApiErrors.NOT_READY;
+                newest.result.complete(ended);
+            }
+        });
+        session.addStatusListener(status -> {
+            if (status.isConnected() && status.details().accessories().barcodeReader() && aimingLight) {
+                setAimingLight(false); // still on from before the connection was lost
             }
         });
         session.addClosingListener(() -> {
@@ -97,7 +105,7 @@ public final class BarcodeService {
         newest.cancelled.complete(null);
     }
 
-    /** Switches the aiming light on or off. Disconnecting switches it off. */
+    /** Switches the aiming light on or off. It is off after each new connection. */
     public CompletableFuture<Void> setAimingLight(boolean on) {
         aimingLight = on;
         return session.runAccessory(accessories -> {

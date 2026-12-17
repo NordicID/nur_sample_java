@@ -7,6 +7,7 @@ import com.nordicid.sampleapp.inventory.InventorySetup;
 import com.nordicid.sampleapp.inventory.InventorySnapshot;
 import com.nordicid.sampleapp.inventory.InventorySnapshot.Statistics;
 import com.nordicid.sampleapp.inventory.InventoryStatus;
+import com.nordicid.sampleapp.inventory.Starter;
 import com.nordicid.sampleapp.inventory.TagRecord;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
@@ -243,12 +244,12 @@ public class InventoryController {
 
     @FXML
     private void runOnce() {
-        service.runOnce();
+        service.runOnce(Starter.USER);
     }
 
     @FXML
     private void start() {
-        service.start();
+        service.start(Starter.USER);
     }
 
     @FXML

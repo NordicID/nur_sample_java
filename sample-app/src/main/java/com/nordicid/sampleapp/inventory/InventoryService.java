@@ -1,6 +1,5 @@
 package com.nordicid.sampleapp.inventory;
 
-import com.nordicid.nurapi.AccessoryExtension;
 import com.nordicid.nurapi.Gen2XConfig;
 import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurEventIOChange;
@@ -38,8 +37,8 @@ public final class InventoryService {
     private boolean running;
     /** The running stream has filters. It has other commands than one without. */
     private boolean filtered;
-    /** The distance sensor has started the running stream. Only then may the sensor end it. */
-    private boolean startedBySensor;
+    /** Who has started the running stream. */
+    private Starter startedBy;
 
     public InventoryService(ReaderSession session, InventoryModel model) {
         this.session = session;
@@ -94,20 +93,12 @@ public final class InventoryService {
     }
 
     /** Forgets the earlier tags and reads tags until {@link #stop}. Does nothing if that is already going on. */
-    public void start() {
-        start(false);
-    }
-
-    /** Like {@link #start}, but also {@link #stopBySensor} can end this inventory. */
-    public void startBySensor() {
-        if (!paused) {
-            start(true);
-        }
-    }
-
-    private void start(boolean bySensor) {
+    public void start(Starter starter) {
         execute("The inventory did not start", api -> {
-            if (running) {
+            if (running && startedBy == Starter.SENSOR && starter == Starter.TRIGGER) {
+                startedBy = starter; // or the inventory could end while the trigger is still pressed
+            }
+            if (running || isPausedFor(starter)) {
                 return null;
             }
             api.clearIdBuffer(); // forget the tags of earlier inventories
@@ -116,7 +107,7 @@ public final class InventoryService {
             model.clear(now);
             model.start(fastId, now);
             running = true;
-            startedBySensor = bySensor;
+            startedBy = starter;
             filtered = !filters.isEmpty();
             streamApi = api; // before the command, because the first event can come before it returns
             try {
@@ -134,19 +125,15 @@ public final class InventoryService {
         });
     }
 
-    /** Ends the inventory. Does nothing if none is running. */
+    /** Ends the inventory, whoever has started it. Does nothing if none is running. */
     public void stop() {
-        stop(false);
+        stop(Starter.USER);
     }
 
-    /** Ends the inventory only if the distance sensor has started it, and not the user. */
-    public void stopBySensor() {
-        stop(true);
-    }
-
-    private void stop(boolean bySensor) {
+    /** Ends the inventory. The trigger and the sensor end only one that they have started themselves. */
+    public void stop(Starter starter) {
         execute("The inventory did not stop", api -> {
-            if (!running || bySensor && !startedBySensor) {
+            if (!running || starter != Starter.USER && starter != startedBy) {
                 return null;
             }
             endRun(); // first, so that a late event does not start the stream again
@@ -160,9 +147,9 @@ public final class InventoryService {
     }
 
     /** Runs one inventory and adds its tags to the earlier ones. Does nothing while a stream is running. */
-    public void runOnce() {
+    public void runOnce(Starter starter) {
         execute("The inventory failed", api -> {
-            if (running) {
+            if (running || isPausedFor(starter)) {
                 return null;
             }
             api.clearIdBuffer();
@@ -181,11 +168,8 @@ public final class InventoryService {
         });
     }
 
-    /** Like {@link #runOnce}, but does nothing while the inventory is paused. */
-    public void runOnceBySensor() {
-        if (!paused) {
-            runOnce();
-        }
+    private boolean isPausedFor(Starter starter) {
+        return paused && starter != Starter.USER;
     }
 
     private void execute(String failure, Command<Void> command) {
@@ -240,12 +224,13 @@ public final class InventoryService {
 
     /** The trigger of a handheld reader runs the inventory for as long as it is pressed. */
     private void handleTrigger(NurEventIOChange event) {
-        if (triggerEnabled && !paused && event.source == AccessoryExtension.TRIGGER_SOURCE) {
-            if (event.direction == 1) {
-                start();
-            } else {
-                stop();
-            }
+        if (!ReaderEvents.isTriggerEvent(event)) {
+            return;
+        }
+        if (event.direction == 0) {
+            stop(Starter.TRIGGER); // also if the trigger has got another use while it was pressed
+        } else if (triggerEnabled) {
+            start(Starter.TRIGGER);
         }
     }
 

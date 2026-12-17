@@ -8,9 +8,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.ProgressBarTableCell;
 import javafx.scene.input.KeyCode;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -18,9 +15,6 @@ import java.util.function.Function;
 
 /** Shows the tags of the inventory in a table, and keeps its selection, order and scroll position. */
 final class TagTable {
-    private static final DateTimeFormatter TIME =
-            DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
-
     private final TableView<TagRow> table;
     private final TableColumn<TagRow, String> dataColumn;
     /** The rows in the order in which the tags were found. The user can sort the table differently. */
@@ -53,11 +47,7 @@ final class TagTable {
         addColumn("Signal", 80, tag -> tag.signal() / 100.0).setCellFactory(ProgressBarTableCell.forTableColumn());
         addColumn("Reads", 60, TagRecord::reads);
         addColumn("Antenna", 90, TagRecord::antenna);
-        addColumn("Last seen", 100, TagRecord::lastSeen, TagTable::formatTime);
-    }
-
-    static String formatTime(long milliseconds) {
-        return TIME.format(Instant.ofEpochMilli(milliseconds));
+        addColumn("Last seen", 100, TagRecord::lastSeen, Nodes::formatTime);
     }
 
     /** The selected tag, or null. */

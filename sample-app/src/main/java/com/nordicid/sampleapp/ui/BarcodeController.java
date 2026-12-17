@@ -1,6 +1,5 @@
 package com.nordicid.sampleapp.ui;
 
-import com.nordicid.nurapi.AccessoryExtension;
 import com.nordicid.nurapi.NurEventIOChange;
 import com.nordicid.sampleapp.accessory.BarcodeResult;
 import com.nordicid.sampleapp.accessory.BarcodeService;
@@ -91,7 +90,7 @@ public class BarcodeController {
         addColumn(table, "Barcode", 330, BarcodeRow::text);
         addColumn(table, "Length", 70, row -> row.text().length());
         addColumn(table, "Reads", 70, BarcodeRow::reads);
-        addColumn(table, "Last read", 110, row -> TagTable.formatTime(row.lastRead()));
+        addColumn(table, "Last read", 110, row -> Nodes.formatTime(row.lastRead()));
         showReading(false);
         showState("Ready", "badge-secondary", "Press the trigger of the reader, or use the button.");
     }
@@ -104,7 +103,7 @@ public class BarcodeController {
         session.addEventListener(new ReaderEvents() {
             @Override
             public void IOChangeEvent(NurEventIOChange event) {
-                if (event.source == AccessoryExtension.TRIGGER_SOURCE) {
+                if (isTriggerEvent(event)) {
                     boolean pressed = event.direction == 1;
                     Platform.runLater(() -> handleTrigger(pressed));
                 }
@@ -236,8 +235,7 @@ public class BarcodeController {
     }
 
     private void showState(String state, String badge, String message) {
-        stateBadge.setText(state);
-        stateBadge.getStyleClass().setAll("label", badge);
+        Nodes.showBadge(stateBadge, state, badge);
         messageLabel.setText(message);
     }
 }

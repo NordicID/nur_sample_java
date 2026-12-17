@@ -5,6 +5,7 @@ import com.nordicid.nurapi.NurEventIOChange;
 import com.nordicid.sampleapp.accessory.DistanceLimits;
 import com.nordicid.sampleapp.accessory.DistanceService;
 import com.nordicid.sampleapp.inventory.InventoryService;
+import com.nordicid.sampleapp.inventory.Starter;
 import com.nordicid.sampleapp.reader.ReaderEvents;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
@@ -13,6 +14,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableStringValue;
 import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
@@ -32,6 +35,7 @@ import java.util.concurrent.CompletableFuture;
 import static com.nordicid.sampleapp.ui.Nodes.addColumn;
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.setUpSpinner;
+import static com.nordicid.sampleapp.ui.Nodes.showBadge;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
 
 /**
@@ -104,13 +108,15 @@ public class DistanceController {
     /** The distances in the chart, with null where the sensor has seen nothing. */
     private final List<Integer> distances = new ArrayList<>();
 
+    /** A reader with a distance sensor is connected. */
+    private final BooleanProperty connected = new SimpleBooleanProperty();
+
     private ReaderSession session;
     private InventoryService inventory;
     private DistanceService service;
     private DistanceLimits limits = new DistanceLimits(400, 600);
     /** The newest distance from the reader. The events set it on another thread, more often than it is shown. */
     private volatile int newestDistance;
-    private boolean connected;
     private boolean open;
     private boolean streaming;
 
@@ -129,7 +135,7 @@ public class DistanceController {
         chart.getData().addAll(List.of(nearLine, goneLine));
         showLimits();
 
-        addColumn(table, "Time", 130, detection -> TagTable.formatTime(detection.time()));
+        addColumn(table, "Time", 130, detection -> Nodes.formatTime(detection.time()));
         addColumn(table, "Event", 180, detection -> detection.detected() ? "Object detected" : "Object gone");
         addColumn(table, "Distance", 130, Detection::distance);
         showStreaming(false);
@@ -139,7 +145,7 @@ public class DistanceController {
         session = readerSession;
         inventory = inventoryService;
         service = new DistanceService(session);
-        actionBox.setOnAction(event -> useSensor());
+        actionBox.setOnAction(event -> changeAction());
         session.addEventListener(new ReaderEvents() {
             @Override
             public void IOChangeEvent(NurEventIOChange event) {
@@ -158,15 +164,16 @@ public class DistanceController {
 
     /** What the sensor does while other panes are open, in words for the user, or an empty text. */
     ObservableStringValue backgroundUse() {
-        return Bindings.createStringBinding(() -> switch (actionBox.getValue()) {
-            case RUN_INVENTORY, SINGLE_INVENTORY -> "The distance sensor controls the inventory.";
-            case BEEP, NOTHING -> "";
-        }, actionBox.valueProperty());
+        return Bindings.createStringBinding(() -> {
+            Action action = actionBox.getValue();
+            boolean inUse = connected.get() && (action == Action.RUN_INVENTORY || action == Action.SINGLE_INVENTORY);
+            return inUse ? "The distance sensor controls the inventory." : "";
+        }, connected, actionBox.valueProperty());
     }
 
     void show(ReaderStatus status) {
-        connected = status.isConnected() && status.details().accessories().distanceSensor();
-        if (connected) {
+        connected.set(status.isConnected() && status.details().accessories().distanceSensor());
+        if (connected.get()) {
             useSensor();
         } else {
             showStreaming(false);
@@ -183,18 +190,29 @@ public class DistanceController {
         }
     }
 
+    private void changeAction() {
+        if (connected.get() && actionBox.getValue() != Action.RUN_INVENTORY) {
+            inventory.stop(Starter.SENSOR); // nothing else would end it when the object is gone
+        }
+        useSensor();
+    }
+
     /** Writes to the reader what the sensor has to do now. */
     private void useSensor() {
-        if (!connected) {
+        if (!connected.get()) {
             return;
         }
+        DistanceLimits used = limits;
         CompletableFuture<Void> change = open || actionBox.getValue() != Action.NOTHING
-                ? service.detect(limits, streaming) : service.release();
-        change.exceptionally(failure -> {
-            Platform.runLater(() -> showMessage(limitsMessage,
-                    "The sensor did not accept the settings: " + failure.getMessage(), true));
-            return null;
-        });
+                ? service.detect(used, streaming) : service.release();
+        change.whenComplete((result, failure) -> Platform.runLater(() -> {
+            if (failure == null) {
+                showMessage(limitsMessage, "In use: %d and %d mm.".formatted(used.nearMm(), used.goneMm()), false);
+            } else {
+                showStreaming(false);
+                showMessage(limitsMessage, "The sensor did not accept the settings: " + failure.getMessage(), true);
+            }
+        }));
     }
 
     @FXML
@@ -205,7 +223,6 @@ public class DistanceController {
             showMessage(limitsMessage, e.getMessage(), true);
             return;
         }
-        showMessage(limitsMessage, "In use: %d and %d mm.".formatted(limits.nearMm(), limits.goneMm()), false);
         showLimits();
         useSensor();
     }
@@ -283,19 +300,17 @@ public class DistanceController {
     private void handle(boolean detected) {
         long now = System.currentTimeMillis();
         showDetected(detected);
-        service.measure().whenComplete((distance, failure) -> Platform.runLater(() ->
-                addDetection(new Detection(now, detected, failure == null ? describe(distance) : ""))));
         switch (actionBox.getValue()) {
             case RUN_INVENTORY -> {
                 if (detected) {
-                    inventory.startBySensor();
+                    inventory.start(Starter.SENSOR);
                 } else {
-                    inventory.stopBySensor();
+                    inventory.stop(Starter.SENSOR);
                 }
             }
             case SINGLE_INVENTORY -> {
                 if (detected) {
-                    inventory.runOnceBySensor();
+                    inventory.runOnce(Starter.SENSOR);
                 }
             }
             case BEEP -> {
@@ -305,6 +320,9 @@ public class DistanceController {
             }
             case NOTHING -> { }
         }
+        // Last, so that the action does not have to wait for it.
+        service.measure().whenComplete((distance, failure) -> Platform.runLater(() ->
+                addDetection(new Detection(now, detected, failure == null ? describe(distance) : ""))));
     }
 
     private void beep() {
@@ -325,8 +343,7 @@ public class DistanceController {
     private void showDetected(Boolean detected) {
         setShown(stateBadge, detected != null);
         boolean near = Boolean.TRUE.equals(detected);
-        stateBadge.setText(near ? "Object detected" : "No object");
-        stateBadge.getStyleClass().setAll("label", near ? "badge-success" : "badge-secondary");
+        showBadge(stateBadge, near ? "Object detected" : "No object", near ? "badge-success" : "badge-secondary");
     }
 
     @FXML

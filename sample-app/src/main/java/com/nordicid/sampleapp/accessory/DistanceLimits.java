@@ -10,7 +10,8 @@ package com.nordicid.sampleapp.accessory;
 public record DistanceLimits(int nearMm, int goneMm) {
     public DistanceLimits {
         if (nearMm > goneMm) {
-            throw new IllegalArgumentException("The limit for \"gone\" must not be lower than the one for \"detected\".");
+            throw new IllegalArgumentException(
+                    "The limit for \"gone\" must not be lower than the one for \"detected\".");
         }
     }
 }

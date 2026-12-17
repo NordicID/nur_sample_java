@@ -10,10 +10,16 @@ import javafx.scene.control.TableView;
 import javafx.scene.layout.GridPane;
 import javafx.util.converter.IntegerStringConverter;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 
 /** Small helpers that several parts of the window use. */
 final class Nodes {
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
+
     private Nodes() {
     }
 
@@ -33,6 +39,16 @@ final class Nodes {
     static void showMessage(Label label, String text, boolean problem) {
         label.setText(text);
         label.getStyleClass().setAll("label", problem ? "problem" : "help");
+    }
+
+    /** @param style the style class of the badge, such as {@code badge-success} */
+    static void showBadge(Label badge, String text, String style) {
+        badge.setText(text);
+        badge.getStyleClass().setAll("label", style);
+    }
+
+    static String formatTime(long milliseconds) {
+        return TIME.format(Instant.ofEpochMilli(milliseconds));
     }
 
     static Label helpLabel(String text) {

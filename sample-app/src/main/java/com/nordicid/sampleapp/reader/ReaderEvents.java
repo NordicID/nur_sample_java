@@ -5,6 +5,7 @@ import com.nordicid.nurapi.AccBarcodeResultListener;
 import com.nordicid.nurapi.AccSensorChanged;
 import com.nordicid.nurapi.AccSensorEventListener;
 import com.nordicid.nurapi.AccSensorRangeData;
+import com.nordicid.nurapi.AccessoryExtension;
 import com.nordicid.nurapi.NurApiListener;
 import com.nordicid.nurapi.NurEventAutotune;
 import com.nordicid.nurapi.NurEventClientInfo;
@@ -31,6 +32,14 @@ import com.nordicid.nurapi.NurEventTriggeredRead;
  * the method returns, so return quickly.
  */
 public class ReaderEvents implements NurApiListener, AccBarcodeResultListener, AccSensorEventListener {
+    /**
+     * Tells the events of the trigger of a handheld reader from those of the GPIO pins and the sensors.
+     * Direction 1 means pressed, and 0 released.
+     */
+    public static boolean isTriggerEvent(NurEventIOChange event) {
+        return !event.sensor && event.source == AccessoryExtension.TRIGGER_SOURCE;
+    }
+
     @Override public void logEvent(int level, String text) { }
     @Override public void connectedEvent() { }
     @Override public void disconnectedEvent() { }

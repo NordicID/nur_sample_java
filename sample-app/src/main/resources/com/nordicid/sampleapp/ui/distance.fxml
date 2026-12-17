@@ -68,8 +68,9 @@
                     <Spinner fx:id="goneSpinner" editable="true" maxWidth="Infinity"/>
                 </VBox>
                 <Button onAction="#applyLimits" styleClass="primary" text="Apply"/>
-                <Label fx:id="limitsMessage" styleClass="help" wrapText="true"
-                       text="The reader gets its earlier settings back when you disconnect or leave this tab."/>
+                <Label fx:id="limitsMessage" styleClass="help" wrapText="true"/>
+                <Label styleClass="help" wrapText="true"
+                       text="The reader gets its earlier limits back when you disconnect."/>
             </VBox>
         </VBox>
         <VBox styleClass="card">
@@ -77,8 +78,9 @@
             <VBox spacing="4" styleClass="card-body">
                 <Label labelFor="$actionBox" styleClass="help" text="When an object is detected"/>
                 <ComboBox fx:id="actionBox" maxWidth="Infinity"/>
+                <Label styleClass="help" text="Works while another tab is open too." wrapText="true"/>
                 <Label styleClass="help" wrapText="true"
-                       text="Works while another tab is open too. An inventory that the sensor has started ends when the object is gone."/>
+                       text="An inventory that the sensor has started ends when the object is gone."/>
             </VBox>
         </VBox>
     </VBox>

@@ -182,8 +182,8 @@ public class TagController {
         epcReplaced = replaced;
         tidValue = addRow(identityGrid, "TID", tag.tid());
         pcValue = addRow(identityGrid, "PC", "%04X".formatted(tag.pc()));
-        addRow(identityGrid, "First seen", TagTable.formatTime(tag.firstSeen()));
-        addRow(identityGrid, "Last seen", TagTable.formatTime(tag.lastSeen()));
+        addRow(identityGrid, "First seen", Nodes.formatTime(tag.firstSeen()));
+        addRow(identityGrid, "Last seen", Nodes.formatTime(tag.lastSeen()));
         addRow(identityGrid, "Reads", String.valueOf(tag.reads()));
         addRow(identityGrid, "RSSI", "%d dBm, from %d to %d".formatted(tag.rssi(), tag.minRssi(), tag.maxRssi()));
         addRow(identityGrid, "Antenna", tag.antenna());
