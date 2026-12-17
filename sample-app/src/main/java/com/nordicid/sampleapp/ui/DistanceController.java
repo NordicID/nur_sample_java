@@ -71,7 +71,7 @@ public class DistanceController {
     }
 
     /** @param distance the distance in words, or an empty text if measuring it failed */
-    record Detection(long time, boolean detected, String distance) {
+    private record Detection(long time, boolean detected, String distance) {
     }
 
     @FXML

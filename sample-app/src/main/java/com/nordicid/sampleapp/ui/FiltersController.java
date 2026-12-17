@@ -70,7 +70,7 @@ public class FiltersController {
                     new Label("equal to"), mask, remove);
 
             bank.valueProperty().addListener((property, before, now) ->
-                    address.getValueFactory().setValue(now == MemoryBank.EPC ? MemoryBank.EPC_START_BITS : 0));
+                    address.getValueFactory().setValue(now.defaultStartBit()));
             mode.valueProperty().addListener(property -> update());
             bank.valueProperty().addListener(property -> update());
             address.valueProperty().addListener(property -> update());

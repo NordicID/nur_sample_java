@@ -78,6 +78,8 @@ public class InventoryController {
     @FXML
     private TableView<TagRow> table;
     @FXML
+    private Label emptyLabel;
+    @FXML
     private GridPane statisticsGrid;
 
     private final XYChart.Series<Number, Number> speedSeries = new XYChart.Series<>();
@@ -104,7 +106,8 @@ public class InventoryController {
     private void initialize() {
         refreshTimer.setCycleCount(Animation.INDEFINITE);
         tagTable = new TagTable(table, this::inspect);
-        inspectButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        inspectButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull()
+                .or(readerPane.disabledProperty()));
 
         qBox.getItems().setAll(numbers(15));
         sessionBox.getItems().setAll(List.of(new Choice(0, "0"), new Choice(1, "1"), new Choice(2, "2"),
@@ -151,6 +154,9 @@ public class InventoryController {
 
     void show(ReaderStatus status) {
         readerPane.setDisable(!status.isConnected());
+        // While an inventory runs, the reader does not tell that the antenna is missing. A single one fails with it.
+        emptyLabel.setText(status.isConnected() ? "No tags have been read. If there are tags near the reader, select"
+                + " Single to see if the antenna has a problem." : "Connect a reader to read tags.");
         if (status.isConnected()) {
             loadSettings();
         }
@@ -177,8 +183,8 @@ public class InventoryController {
         tagTable.show(snapshot.tags());
 
         Statistics statistics = snapshot.statistics();
-        summaryLabel.setText("Found: %d   Collisions: %d   Q: %d".formatted(
-                statistics.tagsInLastRound(), statistics.collisions(), statistics.q()));
+        summaryLabel.setText("Last result: %d tags   Collisions: %d   Q: %d".formatted(
+                statistics.tagsInLastResult(), statistics.collisions(), statistics.q()));
         currentSpeed.setText(wholeNumber(statistics.tagsPerSecond()));
         averageSpeed.setText(wholeNumber(statistics.averageTagsPerSecond()));
         topSpeed.setText(wholeNumber(statistics.topTagsPerSecond()));
@@ -270,6 +276,9 @@ public class InventoryController {
     }
 
     private void inspect(TagRecord tag) {
+        if (readerPane.isDisabled()) {
+            return; // a double click on a tag that was found before the reader was disconnected
+        }
         // The commands for the tag would have to share the radio with the inventory.
         service.pause();
         TagController.open(table, session, tag, model::remove);

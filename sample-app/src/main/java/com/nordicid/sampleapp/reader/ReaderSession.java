@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * Owns the connection to the reader. All use of {@link NurApi} in the application goes through this class.
+ * Owns the connection to the reader. All commands to the connected reader go through this class.
  *
  * <p>A NurApi command blocks until the reader answers, so it must not run on the thread of the user interface.
  * This class runs all commands on one worker thread, in the order in which they were given. The methods here
@@ -155,6 +155,22 @@ public final class ReaderSession implements AutoCloseable {
         return run(connected -> command.run(accessories));
     }
 
+    /** Switches a handheld reader off, and closes the connection. Without that, the session would connect again. */
+    public void powerOff() {
+        closingListeners.forEach(Runnable::run);
+        post(() -> {
+            if (api != null) {
+                try {
+                    accessories.powerDown();
+                } catch (Exception e) {
+                    // The reader can be off before it has answered.
+                }
+                closeReader();
+                publish(State.DISCONNECTED, null);
+            }
+        });
+    }
+
     /** Disconnects and ends the worker thread. The program can end only after that, but this does not wait for it. */
     @Override
     public void close() {
@@ -246,7 +262,7 @@ public final class ReaderSession implements AutoCloseable {
         api = null;
         accessories = null;
         try {
-            closing.disconnect(); // also stops streams, which dispose() does not do
+            closing.disconnect(); // also asks the reader to stop its streams, which dispose() does not do
         } catch (Exception e) {
             // The reader does not answer any more. The connection is closed below in any case.
         }

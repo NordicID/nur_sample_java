@@ -30,7 +30,7 @@ public final class ReaderDiscovery {
 
     /** The kinds of connection that work on this computer. */
     public static Set<Kind> availableKinds() {
-        // The Bluetooth LE library is only for 64-bit Windows.
+        // The Bluetooth LE library is for Windows 11 on x64. This does not tell Windows 10 from it.
         boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
         boolean x64 = System.getProperty("os.arch").equals("amd64");
         return windows && x64 ? EnumSet.allOf(Kind.class) : EnumSet.of(Kind.NETWORK, Kind.SERIAL);

@@ -41,10 +41,10 @@
                 <Button fx:id="onceButton" onAction="#runOnce" text="Single">
                     <graphic><FontIcon iconLiteral="fas-bolt"/></graphic>
                 </Button>
-                <Button fx:id="startButton" onAction="#start" styleClass="primary" text="Start scan">
+                <Button fx:id="startButton" onAction="#start" styleClass="primary" text="Start inventory">
                     <graphic><FontIcon iconLiteral="fas-play"/></graphic>
                 </Button>
-                <Button fx:id="stopButton" onAction="#stop" styleClass="outline-danger" text="Stop scan">
+                <Button fx:id="stopButton" onAction="#stop" styleClass="outline-danger" text="Stop inventory">
                     <graphic><FontIcon iconLiteral="fas-stop"/></graphic>
                 </Button>
                 <Button onAction="#clear" text="Clear">
@@ -67,7 +67,7 @@
             <yAxis><NumberAxis label="Tags/s"/></yAxis>
         </LineChart>
         <TableView fx:id="table" minHeight="80" VBox.vgrow="ALWAYS">
-            <placeholder><Label styleClass="help" text="No tags have been read."/></placeholder>
+            <placeholder><Label fx:id="emptyLabel" styleClass="help"/></placeholder>
         </TableView>
     </VBox>
 

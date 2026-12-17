@@ -50,6 +50,11 @@ public final class InventoryService {
                 endRun(); // the session shows why the connection ended
             }
         });
+        session.addClosingListener(() -> {
+            if (streamApi != null) {
+                stop(); // some readers go on without a connection
+            }
+        });
         session.addEventListener(new ReaderEvents() {
             @Override
             public void inventoryStreamEvent(NurEventInventory event) {
@@ -68,7 +73,7 @@ public final class InventoryService {
         });
     }
 
-    /** Adds a listener, which is called after each command. It must return quickly. */
+    /** Adds a listener, which is called when an inventory starts, ends or fails. It must return quickly. */
     public void addStatusListener(Consumer<InventoryStatus> listener) {
         listeners.add(listener);
     }
@@ -96,6 +101,9 @@ public final class InventoryService {
 
     /** Forgets the earlier tags and reads tags until {@link #stop}. Does nothing if that is already going on. */
     public void start(Starter starter) {
+        if (isPausedFor(starter)) {
+            return; // or it would start after the pause
+        }
         execute("The inventory did not start", api -> {
             if (running && startedBy == Starter.SENSOR && starter == Starter.TRIGGER) {
                 startedBy = starter; // or the inventory could end while the trigger is still pressed
@@ -150,6 +158,9 @@ public final class InventoryService {
 
     /** Runs one inventory and adds its tags to the earlier ones. Does nothing while a stream is running. */
     public void runOnce(Starter starter) {
+        if (isPausedFor(starter)) {
+            return;
+        }
         execute("The inventory failed", api -> {
             if (running || isPausedFor(starter)) {
                 return null;
@@ -231,7 +242,7 @@ public final class InventoryService {
         }
         if (!ReaderEvents.isOn(event)) {
             stop(Starter.TRIGGER); // also if the trigger has got another use while it was pressed
-        } else if (triggerEnabled && !isPausedFor(Starter.TRIGGER)) { // or it would start after the pause
+        } else if (triggerEnabled) {
             start(Starter.TRIGGER);
         }
     }

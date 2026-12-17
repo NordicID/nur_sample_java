@@ -8,8 +8,6 @@ import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurRespDevCaps;
 import com.nordicid.nurapi.NurRespReaderInfo;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.Callable;
 
 /**
@@ -21,7 +19,7 @@ import java.util.concurrent.Callable;
  * @param capabilities what the RFID module can do
  * @param accessories the parts besides the RFID module, or {@link Accessories#NONE}
  */
-public record ReaderDetails(String name, String serial, String firmware, String module, List<String> antennaNames,
+public record ReaderDetails(String name, String serial, String firmware, String module, int antennaCount,
                             int gpioCount, NurRespDevCaps capabilities, Accessories accessories) {
     /**
      * The parts that a handheld reader can have besides the RFID module.
@@ -38,7 +36,6 @@ public record ReaderDetails(String name, String serial, String firmware, String 
     static ReaderDetails read(NurApi api, AccessoryExtension extension) throws Exception {
         NurRespReaderInfo info = api.getReaderInfo();
         NurRespDevCaps capabilities = api.getDeviceCaps();
-        List<String> antennaNames = Arrays.stream(api.getAntennaMapping()).map(antenna -> antenna.name).toList();
 
         String name = info.name;
         Accessories accessories = Accessories.NONE;
@@ -49,8 +46,8 @@ public record ReaderDetails(String name, String serial, String firmware, String 
             name = config.name;
             accessories = readAccessories(extension, config);
         }
-        return new ReaderDetails(name, info.serial, info.swVersion, capabilities.getModuleType(), antennaNames,
-                capabilities.curCfgMaxGPIO, capabilities, accessories);
+        return new ReaderDetails(name, info.serial, info.swVersion, capabilities.getModuleType(),
+                api.getAntennaMapping().length, capabilities.curCfgMaxGPIO, capabilities, accessories);
     }
 
     private static Accessories readAccessories(AccessoryExtension extension, AccConfig config) {

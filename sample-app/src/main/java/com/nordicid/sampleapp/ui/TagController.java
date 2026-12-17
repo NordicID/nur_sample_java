@@ -166,7 +166,7 @@ public class TagController {
         setUpSpinner(maskStartSpinner, 0, MAX_START_BIT, 1);
         selectorBox.valueProperty().addListener(property -> updateSelector());
         maskBankBox.valueProperty().addListener((property, before, now) -> {
-            maskStartSpinner.getValueFactory().setValue(now == MemoryBank.EPC ? MemoryBank.EPC_START_BITS : 0);
+            maskStartSpinner.getValueFactory().setValue(now.defaultStartBit());
             updateSelector();
         });
         maskStartSpinner.valueProperty().addListener(property -> updateSelector());

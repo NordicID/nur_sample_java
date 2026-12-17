@@ -224,13 +224,8 @@ public class DiagnosticsController {
     private void powerOff() {
         if (Dialogs.confirm(content, "Power off", "The connection ends. Switch the reader on with its trigger when"
                 + " you need it again.", "Power off")) {
-            report(session.runAccessory(accessories -> {
-                // Runs after this command, so that the session does not try to connect again. Call it first, because
-                // the reader can be off before it has answered, and then powerDown() fails.
-                session.disconnect();
-                accessories.powerDown();
-                return "The reader switches itself off.";
-            }));
+            session.powerOff();
+
         }
     }
 

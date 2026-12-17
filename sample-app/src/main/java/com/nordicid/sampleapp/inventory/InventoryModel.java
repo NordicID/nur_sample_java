@@ -27,7 +27,7 @@ public final class InventoryModel {
     private final Deque<Result> recentResults = new ArrayDeque<>();
     private int reads;
     private int rounds;
-    private int tagsInLastRound;
+    private int tagsInLastResult;
     private int collisions;
     private int q;
     private double topTagsPerSecond;
@@ -45,7 +45,7 @@ public final class InventoryModel {
         recentResults.clear();
         reads = 0;
         rounds = 0;
-        tagsInLastRound = 0;
+        tagsInLastResult = 0;
         collisions = 0;
         q = 0;
         topTagsPerSecond = 0;
@@ -86,7 +86,7 @@ public final class InventoryModel {
         int readsSince = found.stream().mapToInt(NurTag::getUpdateCount).sum();
         reads += readsSince;
         rounds += roundsDone;
-        tagsInLastRound = found.size();
+        tagsInLastResult = found.size();
         collisions = collisionCount;
         q = usedQ;
         recentResults.add(new Result(now, readsSince));
@@ -96,7 +96,7 @@ public final class InventoryModel {
     public synchronized InventorySnapshot snapshot(long now) {
         long elapsed = elapsed(now);
         double average = elapsed == 0 ? 0 : reads * 1000.0 / elapsed;
-        return new InventorySnapshot(List.copyOf(tags.values()), new Statistics(reads, rounds, tagsInLastRound,
+        return new InventorySnapshot(List.copyOf(tags.values()), new Statistics(reads, rounds, tagsInLastResult,
                 collisions, q, tagsPerSecond(now), average, topTagsPerSecond, elapsed, allFoundInMs));
     }
 

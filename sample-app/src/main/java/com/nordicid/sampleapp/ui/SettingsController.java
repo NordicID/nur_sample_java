@@ -31,6 +31,7 @@ import java.util.stream.IntStream;
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.setUpSpinner;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 
 /** The settings of the reader and the filters, above the inventory. */
 public class SettingsController {
@@ -177,16 +178,11 @@ public class SettingsController {
     void load() {
         loaded = null;
         enableBody();
-        session.run(Loaded::from).whenComplete((result, failure) -> Platform.runLater(() -> {
-            if (failure == null) {
-                loaded = result;
-                showLoaded();
-                enableBody();
-            } else {
-                showMessage(messageLabel, "Reading the settings failed: " + failure.getMessage()
-                        + ". Disconnect and connect again.", true);
-            }
-        }));
+        showResult(session.run(Loaded::from), result -> {
+            loaded = result;
+            showLoaded();
+            enableBody();
+        }, messageLabel, "Reading the settings failed. Disconnect and connect again");
     }
 
     @FXML

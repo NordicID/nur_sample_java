@@ -80,7 +80,7 @@ class InventoryModelTest {
         assertEquals(1500, statistics.allFoundInMs());
         assertEquals(3, statistics.reads());
         assertEquals(3, statistics.rounds());
-        assertEquals(2, statistics.tagsInLastRound());
+        assertEquals(2, statistics.tagsInLastResult());
         assertEquals(3, statistics.collisions());
         assertEquals(5, statistics.q());
     }

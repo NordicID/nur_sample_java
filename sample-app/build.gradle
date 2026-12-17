@@ -41,6 +41,11 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
+// The start scripts would need a JavaFX runtime. Start the application with the task "run" instead.
+['startScripts', 'distZip', 'distTar', 'installDist'].each { name ->
+    tasks.named(name) { enabled = false }
+}
+
 application {
     mainClass = 'com.nordicid.sampleapp.SampleApp'
     // The transports have native code. Without this, JDK 24 and later print a warning.

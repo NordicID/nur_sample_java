@@ -12,7 +12,7 @@ import java.util.HexFormat;
  */
 record TagSelection(MemoryBank bank, int startBit, int bits, byte[] mask) {
     /** The reader compares at most 255 bits. */
-    static final int MAX_BITS = 255;
+    private static final int MAX_BITS = 255;
 
     private static final int BITS_PER_DIGIT = 4;
     private static final int PC_START_BIT = 16;

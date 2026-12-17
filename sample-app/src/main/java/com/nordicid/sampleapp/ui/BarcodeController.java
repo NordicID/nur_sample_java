@@ -16,9 +16,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableView;
 
+import java.util.concurrent.CompletableFuture;
+
 import static com.nordicid.sampleapp.ui.Nodes.addColumn;
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.setUpSpinner;
+import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 
 /** The barcode pane: reads barcodes with the button or the trigger of the reader, and lists them. */
 public class BarcodeController {
@@ -44,7 +48,7 @@ public class BarcodeController {
     }
 
     /** A barcode in the list. */
-    record BarcodeRow(String text, int reads, long lastRead) {
+    private record BarcodeRow(String text, int reads, long lastRead) {
     }
 
     @FXML
@@ -92,7 +96,8 @@ public class BarcodeController {
         addColumn(table, "Reads", 70, BarcodeRow::reads);
         addColumn(table, "Last read", 110, row -> Nodes.formatTime(row.lastRead()));
         showReading(false);
-        showState("Ready", "badge-secondary", "Press the trigger of the reader, or use the button.");
+        showState("Ready", "badge-secondary",
+                "Point the reader at a barcode, and select Read barcode or press the trigger.");
     }
 
     void start(ReaderSession readerSession, InventoryService inventoryService) {
@@ -154,9 +159,10 @@ public class BarcodeController {
         }
         showReading(true);
         showState("Reading", "badge-info", "Point the reader at a barcode.");
-        inventory.stop(); // the reader does only one of them at a time
+        inventory.pause(); // the reader does only one of them at a time
         service.read(timeoutSpinner.getValue(), encodingBox.getValue())
                 .whenComplete((result, failure) -> Platform.runLater(() -> {
+                    inventory.resume();
                     showReading(false);
                     if (failure == null) {
                         show(result);
@@ -175,7 +181,7 @@ public class BarcodeController {
         switch (result.outcome()) {
             case READ -> {
                 lastBarcode.setText(result.text());
-                showState("Read", "badge-success", "Press the trigger or the button to read the next one.");
+                showState("Read", "badge-success", "Point the reader at the next barcode.");
                 addToList(result.text());
                 confirmRead();
             }
@@ -196,7 +202,7 @@ public class BarcodeController {
     private void confirmRead() {
         boolean beep = beepBox.isSelected();
         boolean vibrate = vibrateBox.isVisible() && vibrateBox.isSelected();
-        session.runAccessory(accessories -> {
+        showProblem("The reader did not beep or vibrate", session.runAccessory(accessories -> {
             if (beep) {
                 accessories.beepAsync(BEEP_MS);
             }
@@ -204,22 +210,16 @@ public class BarcodeController {
                 accessories.vibrate(VIBRATION_MS);
             }
             return null;
-        }).exceptionally(failure -> {
-            showFailure("The reader did not beep or vibrate: ", failure);
-            return null;
-        });
+        }));
     }
 
     @FXML
     private void switchAimingLight() {
-        service.setAimingLight(aimBox.isSelected()).exceptionally(failure -> {
-            showFailure("The aiming light did not change: ", failure);
-            return null;
-        });
+        showProblem("The aiming light did not change", service.setAimingLight(aimBox.isSelected()));
     }
 
-    private void showFailure(String what, Throwable failure) {
-        Platform.runLater(() -> messageLabel.setText(what + failure.getMessage()));
+    private void showProblem(String problem, CompletableFuture<Void> command) {
+        showResult(command, done -> { }, messageLabel, problem);
     }
 
     @FXML
@@ -236,6 +236,6 @@ public class BarcodeController {
 
     private void showState(String state, String badge, String message) {
         Nodes.showBadge(stateBadge, state, badge);
-        messageLabel.setText(message);
+        showMessage(messageLabel, message, false);
     }
 }

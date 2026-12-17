@@ -38,7 +38,7 @@ public final class DeviceInfo {
         return values;
     }
 
-    static String describe(NurRespRegionInfo region) {
+    private static String describe(NurRespRegionInfo region) {
         return String.format(Locale.ROOT, "%s, %d channels from %.3f MHz", region.name, region.channelCount,
                 region.baseFrequency / 1000.0);
     }

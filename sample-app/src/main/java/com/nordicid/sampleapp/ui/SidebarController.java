@@ -101,7 +101,7 @@ public class SidebarController {
         addRow(readerGrid, "Module serial", details.serial());
         addRow(readerGrid, "Firmware", details.firmware());
         addRow(readerGrid, "Module", details.module());
-        addRow(readerGrid, "Antennas", String.valueOf(details.antennaNames().size()));
+        addRow(readerGrid, "Antennas", String.valueOf(details.antennaCount()));
         addRow(readerGrid, "GPIO", String.valueOf(details.gpioCount()));
 
         accessoriesGrid.getChildren().clear();
@@ -172,7 +172,8 @@ public class SidebarController {
         searchButton.setDisable(count > 0);
         searchButton.setText(count > 0 ? "Searching…" : "Search");
         if (count == 0 && foundList.getChildren().isEmpty()) {
-            foundList.getChildren().add(helpLabel("No readers found. Check that the reader is on."));
+            foundList.getChildren().add(helpLabel(
+                    "No readers found. Check that the reader is on, or type its address."));
         }
     }
 

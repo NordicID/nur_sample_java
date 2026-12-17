@@ -35,6 +35,11 @@ public enum MemoryBank {
         return number;
     }
 
+    /** Where a mask usually starts. The EPC bank has a checksum and the PC before the EPC. */
+    public int defaultStartBit() {
+        return this == EPC ? EPC_START_BITS : 0;
+    }
+
     /** The name for the user. */
     @Override
     public String toString() {

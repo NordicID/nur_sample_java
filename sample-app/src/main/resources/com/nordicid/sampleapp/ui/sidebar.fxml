@@ -27,7 +27,7 @@
                         <TextField fx:id="addressField" onAction="#connectToAddress"
                                    promptText="tcp://192.168.1.110" styleClass="mono"/>
                         <Label styleClass="help" wrapText="true"
-                               text="Network address, port such as COM7, or a reader from the list below."/>
+                               text="Type tcp:// and the network address, or a port such as COM7."/>
                     </VBox>
                     <Button onAction="#connectToAddress" styleClass="primary" text="Connect">
                         <graphic><FontIcon iconLiteral="fas-plug"/></graphic>

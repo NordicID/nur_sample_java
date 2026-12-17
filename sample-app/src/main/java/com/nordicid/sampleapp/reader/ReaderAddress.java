@@ -105,9 +105,4 @@ public record ReaderAddress(Kind kind, String text) {
             case BLUETOOTH -> new NurApiBleTransport(text.substring(BLE_PREFIX.length()));
         };
     }
-
-    @Override
-    public String toString() {
-        return text;
-    }
 }
