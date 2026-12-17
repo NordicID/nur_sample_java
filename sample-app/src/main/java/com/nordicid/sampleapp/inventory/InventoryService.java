@@ -171,7 +171,9 @@ public final class InventoryService {
                 NurInventoryExtendedFilter[] nurFilters = TagFilter.toNurFilters(filters);
                 NurRespInventory result = nurFilters.length == 0 ? api.inventory()
                         : api.inventoryExtended(filteredInventory(api), nurFilters, nurFilters.length);
-                api.fetchTags(); // copies the tags from the reader to the storage of NurApi
+                if (result.numTagsFound > 0) { // without tags, fetchTags() would throw an exception
+                    api.fetchTags(); // copies the tags from the reader to the storage of NurApi
+                }
                 model.add(takeTags(api), result.roundsDone, result.collisions, result.Q, System.currentTimeMillis());
             } finally {
                 model.stop(System.currentTimeMillis());
