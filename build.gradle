@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.nordicid:nurapi:1.12.2'
+    implementation 'com.nordicid:nurapi:1.13.0'
     implementation 'com.nordicid:nurapi-transport-tcp:1.0.0'    // network readers
     implementation 'com.nordicid:nurapi-transport-serial:1.0.0' // USB and serial ports
 }

@@ -50,6 +50,8 @@ public class DeviceSearch {
             // The reader opens the connection itself, to a server that is set in the reader.
             System.out.println("  Address " + reader.ip + ", in client mode. It connects to " + reader.hostip + ":"
                     + reader.hostPort + ", and the samples cannot connect to it.");
+        } else if (reader.serverPort == 0) {
+            System.out.println("  Address " + reader.ip + ". It does not accept connections from NurApi.");
         } else {
             // In this form the address works as the argument of the other samples.
             System.out.println("  tcp://" + reader.ip + ":" + reader.serverPort);

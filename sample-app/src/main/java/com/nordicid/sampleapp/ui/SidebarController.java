@@ -186,7 +186,7 @@ public class SidebarController {
     private Node foundRow(FoundReader reader) {
         boolean connectable = reader.address() != null;
         VBox texts = new VBox(new Label(reader.name()), helpLabel(
-                connectable ? reader.address().text() : "In client mode. It does not accept connections."));
+                connectable ? reader.address().text() : "It does not accept connections."));
         HBox.setHgrow(texts, Priority.ALWAYS);
         HBox row = new HBox(8, texts);
         row.setAlignment(Pos.CENTER_LEFT);

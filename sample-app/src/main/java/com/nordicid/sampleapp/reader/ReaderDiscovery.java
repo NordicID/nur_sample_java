@@ -70,9 +70,10 @@ public final class ReaderDiscovery {
     }
 
     private static FoundReader networkReader(NurEthConfig reader) {
-        // In client mode the reader opens the connection itself, to a server that is set in the reader.
-        boolean clientMode = reader.hostMode == NurEthConfig.HOST_MODE_CLIENT;
-        return new FoundReader(reader.title, clientMode ? null : ReaderAddress.network(reader.ip, reader.serverPort));
+        // In client mode the reader opens the connection itself, to a server that is set in the reader. A device
+        // without a port has no server for NurApi.
+        boolean connectable = reader.hostMode != NurEthConfig.HOST_MODE_CLIENT && reader.serverPort != 0;
+        return new FoundReader(reader.title, connectable ? ReaderAddress.network(reader.ip, reader.serverPort) : null);
     }
 
     /**
