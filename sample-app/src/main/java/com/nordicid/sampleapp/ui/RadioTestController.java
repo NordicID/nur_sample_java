@@ -24,6 +24,7 @@ import java.util.function.Supplier;
 
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 
 /** Measures the antennas, and the signals of other devices on the channels of the region. */
 public class RadioTestController {
@@ -65,19 +66,15 @@ public class RadioTestController {
         }));
     }
 
-    /** Removes the results of an earlier reader. */
-    void clear() {
-        setShown(channelCard, false);
+    /** Prepares for a newly connected reader, without the results of an earlier one. */
+    void show(NurRespDevCaps capabilities) {
+        setShown(channelCard, capabilities.canScanChannels());
         for (LineChart<Number, Number> chart : List.of(antennaChart, channelChart)) {
             chart.getData().clear();
             setShown(chart, false);
         }
         showMessage(antennaMessage, null, false);
         showMessage(channelMessage, null, false);
-    }
-
-    void show(NurRespDevCaps capabilities) {
-        setShown(channelCard, capabilities.canScanChannels());
     }
 
     private void enableButtons() {
@@ -91,15 +88,9 @@ public class RadioTestController {
         setShown(antennaChart, true);
         showMessage(antennaMessage, "Measuring…", false);
         setShown(antennaStopButton, true);
-        runTest(() -> antennaTest.start(measurement -> Platform.runLater(() -> add(measurement))))
-                .whenComplete((completed, failure) -> Platform.runLater(() -> {
-            setShown(antennaStopButton, false);
-            if (failure == null) {
-                showMessage(antennaMessage, completed ? "Done." : "Stopped.", false);
-            } else {
-                showMessage(antennaMessage, "The test failed: " + failure.getMessage(), true);
-            }
-        }));
+        showResult(runTest(() -> antennaTest.start(measurement -> Platform.runLater(() -> add(measurement)))),
+                completed -> showMessage(antennaMessage, completed ? "Done." : "Stopped.", false),
+                antennaMessage, "The test failed");
     }
 
     /** Each antenna has a line of its own. */
@@ -114,21 +105,16 @@ public class RadioTestController {
                 .add(new XYChart.Data<>(measurement.frequencyMhz(), measurement.powerDbm()));
     }
 
+    /** Other commands have to wait for the test, so do not let it go on when the user leaves the pane. */
     @FXML
-    private void stopAntennaTest() {
+    void stopAntennaTest() {
         antennaTest.stop();
     }
 
     @FXML
     private void scanChannels() {
         showMessage(channelMessage, "Scanning…", false);
-        runTest(() -> session.run(NurApi::scanChannels)).whenComplete((channels, failure) -> Platform.runLater(() -> {
-            if (failure == null) {
-                show(channels);
-            } else {
-                showMessage(channelMessage, "The scan failed: " + failure.getMessage(), true);
-            }
-        }));
+        showResult(runTest(() -> session.run(NurApi::scanChannels)), this::show, channelMessage, "The scan failed");
     }
 
     private void show(NurRespScanChannelInfo[] channels) {
@@ -153,6 +139,7 @@ public class RadioTestController {
         result.whenComplete((value, failure) -> Platform.runLater(() -> {
             inventory.resume();
             testRunning = false;
+            setShown(antennaStopButton, false);
             enableButtons();
         }));
         return result;

@@ -4,7 +4,6 @@ import com.nordicid.sampleapp.accessory.BarcodeService;
 import com.nordicid.sampleapp.diagnostics.KeyboardMode;
 import com.nordicid.sampleapp.reader.ReaderDetails.Accessories;
 import com.nordicid.sampleapp.reader.ReaderSession;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -14,6 +13,7 @@ import javafx.scene.control.Spinner;
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.setUpSpinner;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 
 /** The settings of the keyboard mode of a handheld reader. */
 public class KeyboardModeController {
@@ -63,13 +63,7 @@ public class KeyboardModeController {
     }
 
     void load() {
-        session.runAccessory(KeyboardMode::read).whenComplete((mode, failure) -> Platform.runLater(() -> {
-            if (failure == null) {
-                show(mode);
-            } else {
-                showMessage(messageLabel, "Reading the settings failed: " + failure.getMessage(), true);
-            }
-        }));
+        showResult(session.runAccessory(KeyboardMode::read), this::show, messageLabel, "Reading the settings failed");
     }
 
     private void show(KeyboardMode mode) {
@@ -94,17 +88,12 @@ public class KeyboardModeController {
                 + " remove it from the Bluetooth settings of the computer and pair it again.", "Apply")) {
             return;
         }
-        session.runAccessory(accessories -> {
+        showResult(session.runAccessory(accessories -> {
             mode.write(accessories);
-            return null;
-        }).whenComplete((result, failure) -> Platform.runLater(() -> {
-            if (failure == null) {
-                current = mode;
-                showMessage(messageLabel, restarts ? "Settings stored. The reader restarts." : "Settings stored.",
-                        false);
-            } else {
-                showMessage(messageLabel, "The reader did not accept the settings: " + failure.getMessage(), true);
-            }
-        }));
+            return mode;
+        }), stored -> {
+            current = stored;
+            showMessage(messageLabel, restarts ? "Settings stored. The reader restarts." : "Settings stored.", false);
+        }, messageLabel, "The reader did not accept the settings");
     }
 }

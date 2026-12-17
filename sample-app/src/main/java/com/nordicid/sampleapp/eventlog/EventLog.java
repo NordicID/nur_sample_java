@@ -96,8 +96,12 @@ public final class EventLog {
         }
         if (status.running() != inventoryRunning) {
             inventoryRunning = status.running();
-            logSummary(inventorySummary.end());
-            log(Type.INVENTORY, inventoryRunning ? "Inventory started" : "Inventory stopped");
+            if (inventoryRunning) {
+                log(Type.INVENTORY, "Inventory started");
+            } else {
+                logSummary(inventorySummary.end());
+                log(Type.INVENTORY, "Inventory stopped");
+            }
         }
     }
 
@@ -112,7 +116,7 @@ public final class EventLog {
     }
 
     private void logChange(NurEventIOChange event) {
-        boolean on = event.direction == 1;
+        boolean on = ReaderEvents.isOn(event);
         if (ReaderEvents.isTriggerEvent(event)) {
             log(Type.ACCESSORIES, on ? "Trigger pressed" : "Trigger released");
         } else if (DistanceService.isDistanceEvent(event)) {

@@ -1,5 +1,6 @@
 package com.nordicid.sampleapp.ui;
 
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -14,6 +15,8 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Small helpers that several parts of the window use. */
@@ -50,6 +53,17 @@ final class Nodes {
 
     static String formatTime(long milliseconds) {
         return TIME.format(Instant.ofEpochMilli(milliseconds));
+    }
+
+    /** Shows the result of a command of the reader when it comes, or a message that says why it failed. */
+    static <T> void showResult(CompletableFuture<T> command, Consumer<T> show, Label message, String problem) {
+        command.whenComplete((result, failure) -> Platform.runLater(() -> {
+            if (failure == null) {
+                show.accept(result);
+            } else {
+                showMessage(message, problem + ": " + failure.getMessage(), true);
+            }
+        }));
     }
 
     static Label helpLabel(String text) {

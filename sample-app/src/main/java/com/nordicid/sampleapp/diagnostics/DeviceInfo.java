@@ -20,12 +20,11 @@ public final class DeviceInfo {
     /** Reads the values of the RFID module, which every reader has. */
     public static Map<String, String> readModule(NurApi api) throws Exception {
         NurRespReaderInfo info = api.getReaderInfo();
-        Map<String, String> firmware = api.getFwInfo();
         Map<String, String> values = new LinkedHashMap<>();
         values.put("Module serial", info.serial);
         values.put("Hardware version", info.hwVersion);
-        values.put("Firmware", firmware.getOrDefault("VER", info.swVersion));
-        values.put("Firmware date", firmware.getOrDefault("DATE", "Not available"));
+        values.put("Firmware", info.swVersion);
+        values.put("Firmware date", api.getFwInfo().getOrDefault("DATE", "Not available"));
         values.put("Region", describe(api.getRegionInfo()));
         values.put("FCC ID", info.fccId);
         return values;

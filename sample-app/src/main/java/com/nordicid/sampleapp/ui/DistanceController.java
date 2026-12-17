@@ -150,7 +150,7 @@ public class DistanceController {
             @Override
             public void IOChangeEvent(NurEventIOChange event) {
                 if (DistanceService.isDistanceEvent(event)) {
-                    boolean detected = event.direction == 1;
+                    boolean detected = isOn(event);
                     Platform.runLater(() -> handle(detected));
                 }
             }

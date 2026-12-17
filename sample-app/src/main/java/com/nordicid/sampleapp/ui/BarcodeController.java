@@ -104,7 +104,7 @@ public class BarcodeController {
             @Override
             public void IOChangeEvent(NurEventIOChange event) {
                 if (isTriggerEvent(event)) {
-                    boolean pressed = event.direction == 1;
+                    boolean pressed = isOn(event);
                     Platform.runLater(() -> handleTrigger(pressed));
                 }
             }

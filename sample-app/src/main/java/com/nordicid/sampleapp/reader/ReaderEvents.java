@@ -34,9 +34,14 @@ import com.nordicid.nurapi.NurEventTriggeredRead;
  */
 public class ReaderEvents implements NurApiListener, AccBarcodeResultListener, AccSensorEventListener {
     /**
-     * Tells the events of the trigger of a handheld reader from those of the GPIO pins and the sensors.
-     * Direction 1 means pressed, and 0 released.
+     * Tells if a trigger has been pressed, a pin has gone on or a sensor has detected something. Otherwise, the
+     * opposite has happened.
      */
+    public static boolean isOn(NurEventIOChange event) {
+        return event.direction == 1;
+    }
+
+    /** Tells the events of the trigger of a handheld reader from those of the GPIO pins and the sensors. */
     public static boolean isTriggerEvent(NurEventIOChange event) {
         return !event.sensor && event.source == AccessoryExtension.TRIGGER_SOURCE;
     }

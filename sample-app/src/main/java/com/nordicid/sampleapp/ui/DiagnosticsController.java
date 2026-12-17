@@ -1,7 +1,6 @@
 package com.nordicid.sampleapp.ui;
 
 import com.nordicid.nurapi.AccBattery;
-import com.nordicid.nurapi.NurRespDevCaps;
 import com.nordicid.sampleapp.diagnostics.DeviceInfo;
 import com.nordicid.sampleapp.diagnostics.HealthReport;
 import com.nordicid.sampleapp.inventory.InventoryService;
@@ -20,11 +19,13 @@ import javafx.scene.layout.GridPane;
 import javafx.util.Duration;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 import static com.nordicid.sampleapp.ui.Nodes.showRows;
 
 /**
@@ -72,8 +73,9 @@ public class DiagnosticsController {
     private boolean open;
     /** The connected reader, or null. */
     private ReaderDetails reader;
-    /** What the RFID module of the connected reader can do, or null until it has been read. */
-    private NurRespDevCaps capabilities;
+    /** The values that do not change have been read from the connected reader. */
+    private boolean loaded;
+    private CompletableFuture<?> lastRefresh = CompletableFuture.completedFuture(null);
 
     @FXML
     private void initialize() {
@@ -89,20 +91,21 @@ public class DiagnosticsController {
 
     void show(ReaderStatus status) {
         reader = status.details();
-        capabilities = null;
+        loaded = false;
         setShown(offlineLabel, !status.isConnected());
         setShown(content, status.isConnected());
         if (status.isConnected()) {
             boolean handheld = reader.accessories().supported();
             showMessage(actionMessage, null, false);
-            setShown(beepButton, handheld);
+            List.of(healthGrid, deviceGrid, batteryGrid).forEach(grid -> grid.getChildren().clear());
+            setShown(beepButton, handheld || reader.capabilities().canBeep());
             setShown(vibrateButton, reader.accessories().vibrator());
             setShown(powerOffButton, handheld);
             setShown(batteryCard, handheld);
-            setShown(healthCard, false);
+            setShown(healthCard, reader.capabilities().hasDiagnostics());
             keyboardModeController.show(reader.accessories());
             gpioController.show(reader);
-            radioTestController.clear();
+            radioTestController.show(reader.capabilities());
         }
         update();
     }
@@ -110,35 +113,32 @@ public class DiagnosticsController {
     /** Tells if the user sees this pane. */
     void setOpen(boolean nowOpen) {
         open = nowOpen;
+        gpioController.setOpen(open);
+        if (!open) {
+            radioTestController.stopAntennaTest();
+        }
         update();
     }
 
     private void update() {
         if (!open || reader == null) {
             refreshTimer.stop();
-        } else if (capabilities == null) {
-            load();
-        } else {
-            refresh();
-            refreshTimer.playFromStart();
+            return;
         }
+        if (!loaded) {
+            loaded = true;
+            load();
+        }
+        refresh();
+        refreshTimer.playFromStart();
     }
 
     /** Reads what does not change while the reader is connected. */
     private void load() {
-        ReaderDetails loading = reader;
-        session.run(api -> api.getDeviceCaps()).thenAccept(result -> Platform.runLater(() -> {
-            if (reader == loading && capabilities == null) {
-                capabilities = result;
-                setShown(beepButton, loading.accessories().supported() || result.canBeep());
-                setShown(healthCard, result.hasDiagnostics());
-                radioTestController.show(result);
-                update();
-            }
-        }));
-        if (loading.accessories().supported()) {
+        if (reader.accessories().supported()) {
             keyboardModeController.load();
             showWhenRead(deviceGrid, session.runAccessory(DeviceInfo::readHandheld)
+                    .exceptionally(failure -> Map.of()) // the values of the module are still useful
                     .thenCombine(session.run(DeviceInfo::readModule), (handheld, module) -> {
                         Map<String, String> all = new LinkedHashMap<>(handheld);
                         all.putAll(module);
@@ -147,16 +147,19 @@ public class DiagnosticsController {
         } else {
             showWhenRead(deviceGrid, session.run(DeviceInfo::readModule));
         }
-        gpioController.refresh();
     }
 
-    /** Reads what changes all the time. */
+    /** Reads what changes all the time. During a long command, such as the antenna test, the last one still waits. */
     private void refresh() {
-        if (capabilities.hasDiagnostics()) {
-            showWhenRead(healthGrid, session.run(HealthReport::read));
+        if (!lastRefresh.isDone()) {
+            return;
+        }
+        if (reader.capabilities().hasDiagnostics()) {
+            lastRefresh = showWhenRead(healthGrid, session.run(HealthReport::read));
         }
         if (reader.accessories().supported()) {
-            showWhenRead(batteryGrid, session.runAccessory(accessories -> describe(accessories.getBatteryInfo())));
+            lastRefresh = showWhenRead(batteryGrid,
+                    session.runAccessory(accessories -> describe(accessories.getBatteryInfo())));
         }
     }
 
@@ -168,8 +171,8 @@ public class DiagnosticsController {
     }
 
     /** If reading fails, the earlier values stay. The session notices by itself if the reader does not answer. */
-    private static void showWhenRead(GridPane grid, CompletableFuture<Map<String, String>> values) {
-        values.thenAccept(rows -> Platform.runLater(() -> showRows(grid, rows)));
+    private static CompletableFuture<Void> showWhenRead(GridPane grid, CompletableFuture<Map<String, String>> values) {
+        return values.thenAccept(rows -> Platform.runLater(() -> showRows(grid, rows)));
     }
 
     @FXML
@@ -203,11 +206,11 @@ public class DiagnosticsController {
 
     @FXML
     private void restart() {
+        boolean handheld = reader.accessories().supported(); // the connection can end during the question
         if (!Dialogs.confirm(content, "Restart", "The connection ends while the reader restarts. Settings that are"
                 + " not stored in the reader are lost.", "Restart")) {
             return;
         }
-        boolean handheld = reader.accessories().supported();
         report(handheld ? session.runAccessory(accessories -> {
             accessories.restartBLEModule(); // in spite of the name, this restarts the whole reader
             return "The reader restarts.";
@@ -233,7 +236,7 @@ public class DiagnosticsController {
 
     /** Shows the result of a command, or why it failed. */
     private void report(CompletableFuture<String> command) {
-        command.whenComplete((message, failure) -> Platform.runLater(() -> showMessage(actionMessage,
-                failure == null ? message : "The command failed: " + failure.getMessage(), failure != null)));
+        showResult(command, message -> showMessage(actionMessage, message, false), actionMessage,
+                "The command failed");
     }
 }

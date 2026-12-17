@@ -18,10 +18,11 @@ import java.util.concurrent.Callable;
  * @param name        the name of the reader. For a handheld reader it can be changed, and usually has the model in it.
  * @param serial      the serial number of the RFID module, which a handheld reader has inside
  * @param gpioCount   the number of GPIO pins, 0 if the reader has none
+ * @param capabilities what the RFID module can do
  * @param accessories the parts besides the RFID module, or {@link Accessories#NONE}
  */
 public record ReaderDetails(String name, String serial, String firmware, String module, List<String> antennaNames,
-                            int gpioCount, Accessories accessories) {
+                            int gpioCount, NurRespDevCaps capabilities, Accessories accessories) {
     /**
      * The parts that a handheld reader can have besides the RFID module.
      *
@@ -49,7 +50,7 @@ public record ReaderDetails(String name, String serial, String firmware, String 
             accessories = readAccessories(extension, config);
         }
         return new ReaderDetails(name, info.serial, info.swVersion, capabilities.getModuleType(), antennaNames,
-                capabilities.curCfgMaxGPIO, accessories);
+                capabilities.curCfgMaxGPIO, capabilities, accessories);
     }
 
     private static Accessories readAccessories(AccessoryExtension extension, AccConfig config) {

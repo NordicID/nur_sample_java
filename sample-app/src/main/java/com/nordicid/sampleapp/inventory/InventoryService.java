@@ -16,6 +16,7 @@ import com.nordicid.sampleapp.reader.ReaderSession.Command;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -31,7 +32,8 @@ public final class InventoryService {
 
     private volatile List<TagFilter> filters = List.of();
     private volatile boolean triggerEnabled = true;
-    private volatile boolean paused;
+    /** How many parts of the application need the reader for themselves. */
+    private final AtomicInteger pauses = new AtomicInteger();
     /** The reader of the running stream. The events need it, and come on another thread. */
     private volatile NurApi streamApi;
     private boolean running;
@@ -81,15 +83,15 @@ public final class InventoryService {
         triggerEnabled = enabled;
     }
 
-    /** Ends the inventory, and does not let the reader start it until {@link #resume}. */
+    /** Ends the inventory, and does not let the reader start it. Each call needs a {@link #resume} of its own. */
     public void pause() {
-        paused = true;
+        pauses.incrementAndGet();
         stop();
     }
 
     /** Lets the trigger and the distance sensor start the inventory again. This does not start it. */
     public void resume() {
-        paused = false;
+        pauses.decrementAndGet();
     }
 
     /** Forgets the earlier tags and reads tags until {@link #stop}. Does nothing if that is already going on. */
@@ -169,7 +171,7 @@ public final class InventoryService {
     }
 
     private boolean isPausedFor(Starter starter) {
-        return paused && starter != Starter.USER;
+        return pauses.get() > 0 && starter != Starter.USER;
     }
 
     private void execute(String failure, Command<Void> command) {
@@ -227,9 +229,9 @@ public final class InventoryService {
         if (!ReaderEvents.isTriggerEvent(event)) {
             return;
         }
-        if (event.direction == 0) {
+        if (!ReaderEvents.isOn(event)) {
             stop(Starter.TRIGGER); // also if the trigger has got another use while it was pressed
-        } else if (triggerEnabled) {
+        } else if (triggerEnabled && !isPausedFor(Starter.TRIGGER)) { // or it would start after the pause
             start(Starter.TRIGGER);
         }
     }

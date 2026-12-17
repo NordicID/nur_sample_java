@@ -14,10 +14,12 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.nordicid.sampleapp.ui.Nodes.helpLabel;
 import static com.nordicid.sampleapp.ui.Nodes.setShown;
 import static com.nordicid.sampleapp.ui.Nodes.showMessage;
+import static com.nordicid.sampleapp.ui.Nodes.showResult;
 
 /** Shows the GPIO pins of the reader, and switches the outputs. */
 public class GpioController {
@@ -31,6 +33,9 @@ public class GpioController {
     private ReaderSession session;
     /** The connected reader has GPIO pins. */
     private boolean available;
+    private boolean open;
+    /** A refresh waits for its turn. An input can change much faster than the reader answers. */
+    private final AtomicBoolean refreshWaiting = new AtomicBoolean();
 
     void start(ReaderSession readerSession) {
         session = readerSession;
@@ -47,33 +52,38 @@ public class GpioController {
 
     void show(ReaderDetails reader) {
         available = reader.gpioCount() > 0;
+        refreshWaiting.set(false);
         setShown(card, available);
         grid.getChildren().clear();
         showMessage(messageLabel, null, false);
+        refresh();
+    }
+
+    /** Tells if the user sees the pins. */
+    void setOpen(boolean nowOpen) {
+        open = nowOpen;
+        refresh();
     }
 
     @FXML
-    void refresh() {
-        if (available) {
-            runAndShowPins(api -> null);
+    private void refresh() {
+        if (available && open && refreshWaiting.compareAndSet(false, true)) {
+            runAndShowPins(api -> {
+                refreshWaiting.set(false); // a change that comes from now on needs another refresh
+                return null;
+            });
         }
     }
 
     private void runAndShowPins(Command<Void> command) {
-        session.run(api -> {
+        showResult(session.run(api -> {
             command.run(api);
             return GpioPin.readAll(api);
-        }).whenComplete((pins, failure) -> Platform.runLater(() -> {
-            if (failure == null) {
-                showPins(pins);
-                showMessage(messageLabel, null, false);
-            } else {
-                showMessage(messageLabel, "The command failed: " + failure.getMessage(), true);
-            }
-        }));
+        }), this::showPins, messageLabel, "The command failed");
     }
 
     private void showPins(List<GpioPin> pins) {
+        showMessage(messageLabel, null, false);
         grid.getChildren().clear();
         for (int row = 0; row < pins.size(); row++) {
             GpioPin pin = pins.get(row);

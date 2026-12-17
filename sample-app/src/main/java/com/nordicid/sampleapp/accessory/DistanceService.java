@@ -94,7 +94,7 @@ public final class DistanceService {
                 ((AccSensorRangeData) accessories.accSensorGetValue(SENSOR)).range);
     }
 
-    /** Tells the events of this sensor from those of the GPIO pins and the trigger. Direction 1 means detected. */
+    /** Tells the events of this sensor from those of the GPIO pins and the trigger. */
     public static boolean isDistanceEvent(NurEventIOChange event) {
         return event.sensor && event.source == SENSOR.getNumVal();
     }
