@@ -59,7 +59,8 @@ public record ReaderDetails(String name, String serial, String firmware, String 
         return new Accessories(true, config.hasImagerScanner(), distanceSensor, config.hasVibrator(), battery);
     }
 
-    static String describe(AccBattery battery) {
+    /** The charge of the battery in words, such as {@code 78%}. */
+    public static String describe(AccBattery battery) {
         if (battery.percentage == AccessoryExtension.INTVALUE_NOT_VALID) {
             return battery.charging ? "Charging" : Accessories.BATTERY_UNKNOWN; // some readers do not know both
         }

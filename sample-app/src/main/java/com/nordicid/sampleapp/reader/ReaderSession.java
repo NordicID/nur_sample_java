@@ -188,6 +188,11 @@ public final class ReaderSession implements AutoCloseable {
             }
 
             @Override
+            public void logEvent(int level, String text) {
+                eventListeners.forEach(listener -> listener.logEvent(level, text));
+            }
+
+            @Override
             public void inventoryStreamEvent(NurEventInventory event) {
                 eventListeners.forEach(listener -> listener.inventoryStreamEvent(event));
             }

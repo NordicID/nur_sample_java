@@ -6,6 +6,7 @@ import com.nordicid.nurapi.AccSensorChanged;
 import com.nordicid.nurapi.AccSensorEventListener;
 import com.nordicid.nurapi.AccSensorRangeData;
 import com.nordicid.nurapi.AccessoryExtension;
+import com.nordicid.nurapi.NurApi;
 import com.nordicid.nurapi.NurApiListener;
 import com.nordicid.nurapi.NurEventAutotune;
 import com.nordicid.nurapi.NurEventClientInfo;
@@ -38,6 +39,11 @@ public class ReaderEvents implements NurApiListener, AccBarcodeResultListener, A
      */
     public static boolean isTriggerEvent(NurEventIOChange event) {
         return !event.sensor && event.source == AccessoryExtension.TRIGGER_SOURCE;
+    }
+
+    /** Tells the events of the GPIO pins from others. The source is the number of the pin, where 0 is GPIO 1. */
+    public static boolean isGpioEvent(NurEventIOChange event) {
+        return !event.sensor && event.source < NurApi.MAX_GPIO;
     }
 
     @Override public void logEvent(int level, String text) { }

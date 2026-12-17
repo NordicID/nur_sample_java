@@ -8,6 +8,9 @@ import com.nordicid.sampleapp.reader.ReaderDiscovery.FoundReader;
 import com.nordicid.sampleapp.reader.ReaderSession;
 import com.nordicid.sampleapp.reader.ReaderStatus;
 import com.nordicid.sampleapp.reader.ReaderStatus.State;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -20,6 +23,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.List;
 import java.util.Objects;
@@ -31,6 +35,8 @@ import static com.nordicid.sampleapp.ui.Nodes.showText;
 
 /** The sidebar: finds and connects a reader, and shows what the connected reader is and has. */
 public class SidebarController {
+    private static final Duration BATTERY_INTERVAL = Duration.seconds(30);
+
     @FXML
     private Label stateLabel;
     @FXML
@@ -60,11 +66,14 @@ public class SidebarController {
     @FXML
     private GridPane accessoriesGrid;
 
+    private final Timeline batteryTimer = new Timeline(new KeyFrame(BATTERY_INTERVAL, event -> refreshBattery()));
+    private Label batteryLabel;
     private ReaderSession session;
     private int runningSearches;
 
     void start(ReaderSession readerSession) {
         session = readerSession;
+        batteryTimer.setCycleCount(Animation.INDEFINITE);
         search();
     }
 
@@ -80,6 +89,7 @@ public class SidebarController {
         disconnectButton.setDisable(false);
         setShown(readerCard, status.isConnected());
         setShown(accessoriesCard, status.isConnected());
+        batteryTimer.stop();
         if (status.isConnected()) {
             showDetails(status.details());
         }
@@ -100,10 +110,16 @@ public class SidebarController {
             addRow(accessoriesGrid, "Barcode reader", availability(accessories.barcodeReader()));
             addRow(accessoriesGrid, "Distance sensor", availability(accessories.distanceSensor()));
             addRow(accessoriesGrid, "Vibrator", availability(accessories.vibrator()));
-            addRow(accessoriesGrid, "Battery", accessories.battery());
+            batteryLabel = addRow(accessoriesGrid, "Battery", accessories.battery());
+            batteryTimer.play();
         } else {
             accessoriesGrid.add(helpLabel("This reader has no accessories."), 0, 0);
         }
+    }
+
+    private void refreshBattery() {
+        session.runAccessory(accessories -> ReaderDetails.describe(accessories.getBatteryInfo()))
+                .thenAccept(battery -> Platform.runLater(() -> batteryLabel.setText(battery)));
     }
 
     private static String availability(boolean available) {
