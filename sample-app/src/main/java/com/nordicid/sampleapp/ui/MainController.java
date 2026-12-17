@@ -38,6 +38,10 @@ public class MainController {
     @FXML
     private DistanceController distanceController;
     @FXML
+    private DiagnosticsController diagnosticsController;
+    @FXML
+    private EventLogController eventLogController;
+    @FXML
     private TabPane tabPane;
     @FXML
     private Tab inventoryTab;
@@ -70,10 +74,13 @@ public class MainController {
         inventoryController.start(session, model, inventory);
         barcodeController.start(session, inventory);
         distanceController.start(session, inventory);
+        diagnosticsController.start(session, inventory);
+        eventLogController.start(session, inventory);
         sensorLabel.textProperty().bind(distanceController.backgroundUse());
         tabPane.getSelectionModel().selectedItemProperty().addListener((property, before, tab) -> {
             barcodeController.setOpen(tab == barcodeTab);
             distanceController.setOpen(tab == distanceTab);
+            diagnosticsController.setOpen(tab == diagnosticsTab);
         });
     }
 
@@ -85,6 +92,7 @@ public class MainController {
         inventoryController.show(status);
         barcodeController.show(status);
         distanceController.show(status);
+        diagnosticsController.show(status);
         showTabs(status); // last, because hiding a tab closes its pane
     }
 

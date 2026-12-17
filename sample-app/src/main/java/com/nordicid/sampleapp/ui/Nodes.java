@@ -13,6 +13,7 @@ import javafx.util.converter.IntegerStringConverter;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import java.util.function.Function;
 
 /** Small helpers that several parts of the window use. */
@@ -63,6 +64,12 @@ final class Nodes {
         Label valueLabel = new Label(value);
         grid.addRow(grid.getRowCount(), helpLabel(name), valueLabel);
         return valueLabel;
+    }
+
+    /** Replaces the rows of a grid. */
+    static void showRows(GridPane grid, Map<String, String> rows) {
+        grid.getChildren().clear();
+        rows.forEach((name, value) -> addRow(grid, name, value));
     }
 
     /** Adds a column to a table whose rows do not change. */

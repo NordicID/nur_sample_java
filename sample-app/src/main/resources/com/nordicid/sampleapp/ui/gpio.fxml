@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox fx:id="card" styleClass="card" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.nordicid.sampleapp.ui.GpioController">
+    <HBox alignment="CENTER_LEFT" styleClass="card-header">
+        <Label text="GPIO"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button onAction="#refresh" styleClass="small" text="Refresh">
+            <graphic><FontIcon iconLiteral="fas-sync-alt"/></graphic>
+        </Button>
+    </HBox>
+    <VBox styleClass="card-body">
+        <GridPane fx:id="grid" hgap="16" vgap="6"/>
+        <Label styleClass="help" wrapText="true"
+               text="Check what is wired to an output before you switch it. It stays so until the reader restarts."/>
+        <Label fx:id="messageLabel" wrapText="true"/>
+    </VBox>
+</VBox>

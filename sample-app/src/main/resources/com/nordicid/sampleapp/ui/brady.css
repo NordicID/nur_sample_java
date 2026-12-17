@@ -30,6 +30,10 @@
     -info-soft-bg: #eff6ff;
     -info-soft-fg: #1e40af;
     -info-soft-bd: #bfdbfe;
+    -line-1: #012169;
+    -line-2: #c2410c;
+    -line-3: #0f766e;
+    -line-4: #7e22ce;
 
     /* The standard style sheet of JavaFX derives the colours of its controls from these. */
     -fx-base: -surface;
@@ -72,6 +76,10 @@
     -info-soft-bg: #102036;
     -info-soft-fg: #93c5fd;
     -info-soft-bd: #1e3a5f;
+    -line-1: #7aa0e8;
+    -line-2: #fb923c;
+    -line-3: #2dd4bf;
+    -line-4: #c084fc;
 }
 
 /* Text */
@@ -284,6 +292,40 @@
 .chart-series-line {
     -fx-stroke: -brady-navy;
     -fx-stroke-width: 2px;
+}
+
+/* JavaFX numbers the lines of a chart from 0 to 7, and then starts again. The second four are dashed. */
+.antenna-chart .default-color0, .antenna-chart .default-color4 {
+    -line: -line-1;
+}
+
+.antenna-chart .default-color1, .antenna-chart .default-color5 {
+    -line: -line-2;
+}
+
+.antenna-chart .default-color2, .antenna-chart .default-color6 {
+    -line: -line-3;
+}
+
+.antenna-chart .default-color3, .antenna-chart .default-color7 {
+    -line: -line-4;
+}
+
+.antenna-chart .chart-series-line {
+    -fx-stroke: -line;
+}
+
+.antenna-chart .default-color4, .antenna-chart .default-color5,
+.antenna-chart .default-color6, .antenna-chart .default-color7 {
+    -fx-stroke-dash-array: 6 4;
+}
+
+.antenna-chart .chart-legend-item-symbol {
+    -fx-background-color: -line;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
 }
 
 /* The first two lines of the distance chart are the limits. */
