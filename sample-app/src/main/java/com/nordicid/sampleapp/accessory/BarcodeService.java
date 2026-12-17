@@ -82,13 +82,13 @@ public final class BarcodeService {
         });
     }
 
-    private static BarcodeResult waitForResult(Read read, AccessoryExtension accessories, int timeoutMs)
+    private BarcodeResult waitForResult(Read read, AccessoryExtension accessories, int timeoutMs)
             throws Exception {
         try {
             CompletableFuture.anyOf(read.result, read.cancelled)
                     .get(timeoutMs + ANSWER_TIME_MS, TimeUnit.MILLISECONDS);
             if (!read.result.isDone()) {
-                accessories.cancelBarcodeAsync();
+                stopReading(accessories);
             }
             AccBarcodeResult result = read.result.get(ANSWER_TIME_MS, TimeUnit.MILLISECONDS);
             return BarcodeResult.of(result, read.cancelled.isDone());
@@ -97,6 +97,18 @@ public final class BarcodeService {
                 return BarcodeResult.CANCELLED;
             }
             throw new TimeoutException("The barcode reader did not answer. Try again.");
+        }
+    }
+
+    /**
+     * Some readers ignore {@link AccessoryExtension#cancelBarcodeAsync} and go on reading until the timeout.
+     * Switching the aiming light off ends the read in them.
+     */
+    private void stopReading(AccessoryExtension accessories) throws Exception {
+        accessories.cancelBarcodeAsync();
+        accessories.imagerAIM(false);
+        if (aimingLight) {
+            accessories.imagerAIM(true); // as the user has chosen
         }
     }
 
